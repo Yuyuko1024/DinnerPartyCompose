@@ -67,6 +67,7 @@ import cc.dinnerparty.compose.ui.view.content.PlaceCardActions
 import cc.dinnerparty.compose.ui.view.content.PlaceCardFlags
 import cc.dinnerparty.compose.ui.view.content.PlaceCardOps
 import cc.dinnerparty.compose.ui.view.content.PlaceMenuOps
+import cc.dinnerparty.compose.ui.view.content.PlaceRatingOps
 import cc.dinnerparty.compose.ui.view.content.PlacePanelActions
 import cc.dinnerparty.compose.ui.view.content.PlaceFormEvents
 import cc.dinnerparty.compose.ui.view.content.PlaceFormUi
@@ -82,6 +83,7 @@ import cc.dinnerparty.compose.ui.viewmodel.AlongRouteViewModel
 import cc.dinnerparty.compose.ui.viewmodel.FavoritesViewModel
 import cc.dinnerparty.compose.ui.viewmodel.MapViewModel
 import cc.dinnerparty.compose.ui.viewmodel.PlaceFormViewModel
+import cc.dinnerparty.compose.ui.viewmodel.PlaceRatingViewModel
 import cc.dinnerparty.compose.ui.viewmodel.ProfileViewModel
 import cc.dinnerparty.compose.ui.viewmodel.SearchViewModel
 import cc.dinnerparty.compose.ui.viewmodel.SettingsViewModel
@@ -125,6 +127,7 @@ fun MainView(modifier: Modifier = Modifier) {
     val userPlacesViewModel: UserPlacesViewModel = viewModel()
     val favoritesViewModel: FavoritesViewModel = viewModel()
     val alongRouteViewModel: AlongRouteViewModel = viewModel()
+    val ratingViewModel: PlaceRatingViewModel = viewModel()
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val formState by formViewModel.uiState.collectAsStateWithLifecycle()
@@ -134,6 +137,7 @@ fun MainView(modifier: Modifier = Modifier) {
     val favoriteIds by favoritesViewModel.favoriteIds.collectAsStateWithLifecycle()
     val favoriteMessage by favoritesViewModel.message.collectAsStateWithLifecycle()
     val alongRouteState by alongRouteViewModel.uiState.collectAsStateWithLifecycle()
+    val ratingState by ratingViewModel.uiState.collectAsStateWithLifecycle()
     val searchBinding = rememberSearch(searchViewModel)
     val dismiss = rememberDismiss()
     var showLocationPermissionGuide by remember { mutableStateOf(false) }
@@ -198,6 +202,20 @@ fun MainView(modifier: Modifier = Modifier) {
             toast(message)
             favoritesViewModel.clearMessage()
         }
+    }
+
+    // 评价结果提示与卡片上的分数刷新
+    LaunchedEffect(ratingState.message) {
+        ratingState.message?.let { message ->
+            toast(message)
+            ratingViewModel.clearMessage()
+        }
+    }
+
+    LaunchedEffect(ratingState.changedPlaceId) {
+        val placeId = ratingState.changedPlaceId ?: return@LaunchedEffect
+        if (uiState.selectedPlace?.id == placeId) viewModel.openPlace(placeId)
+        ratingViewModel.clearChanged()
     }
 
     // 皮肤兑换尚未开放
@@ -831,12 +849,28 @@ fun MainView(modifier: Modifier = Modifier) {
             panels = PlacePanelActions(
                 onComment = { toast(commentLater) },
                 onCheckIn = { toast(checkInLater) },
+                onRating = { cardPlaceId?.let(ratingViewModel::open) },
             ),
             menu = PlaceMenuOps(
                 open = overlay.current == MapOverlay.PlaceMenu,
                 onOpen = { overlay.push(MapOverlay.PlaceMenu) },
                 onDismiss = { overlay.popIfTop(MapOverlay.PlaceMenu) },
                 onShare = { cardPlace?.let(sharePlace) },
+            ),
+            rating = PlaceRatingOps(
+                open = cardPlaceId != null && ratingState.placeId == cardPlaceId,
+                state = ratingState,
+                onSelect = { score ->
+                    if (authState.session == null) {
+                        ratingViewModel.close()
+                        overlay.show(MapOverlay.Login)
+                    } else {
+                        ratingViewModel.rate(score)
+                    }
+                },
+                onWithdraw = { ratingViewModel.withdraw() },
+                onRetry = ratingViewModel::retry,
+                onClose = ratingViewModel::close,
             ),
         )
         val formUi = PlaceFormUi(state = formState, events = formEvents)

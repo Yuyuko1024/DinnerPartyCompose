@@ -13,6 +13,7 @@ import cc.dinnerparty.compose.ui.view.component.OverlayDialog
 import cc.dinnerparty.compose.ui.view.content.PlaceCardContent
 import cc.dinnerparty.compose.ui.view.content.PlaceCardMenuContent
 import cc.dinnerparty.compose.ui.view.content.PlaceCardOps
+import cc.dinnerparty.compose.ui.view.content.PlaceRatingDialog
 import cc.dinnerparty.compose.ui.view.content.placeCardMenuItems
 
 /**
@@ -56,5 +57,13 @@ fun PlaceCardDialog(
                 onDismiss = ops.menu.onDismiss
             )
         }
+        PlaceRatingDialog(
+            visible = ops.rating.open && place != null,
+            state = ops.rating.state,
+            onSelect = ops.rating.onSelect,
+            onWithdraw = ops.rating.onWithdraw,
+            onRetry = ops.rating.onRetry,
+            onDismissRequest = ops.rating.onClose,
+        )
     }
 }

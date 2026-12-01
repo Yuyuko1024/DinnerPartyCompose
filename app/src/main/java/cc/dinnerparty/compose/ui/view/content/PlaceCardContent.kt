@@ -53,6 +53,7 @@ import cc.dinnerparty.compose.data.model.lastModifierName
 import cc.dinnerparty.compose.data.model.ratingAverageOrNull
 import cc.dinnerparty.compose.ui.theme.DinnerPartySemanticColors
 import cc.dinnerparty.compose.ui.theme.dinnerPartySemanticColors
+import cc.dinnerparty.compose.ui.viewmodel.PlaceRatingUiState
 import com.moriafly.salt.ui.Icon
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -83,6 +84,7 @@ class PlaceCardActions(
 class PlacePanelActions(
     val onComment: () -> Unit = {},
     val onCheckIn: () -> Unit = {},
+    val onRating: () -> Unit = {},
 )
 
 /** 卡片右上角之外的更多操作 */
@@ -93,6 +95,16 @@ class PlaceMenuOps(
     val onShare: () -> Unit = {},
 )
 
+/** 评价面板的开关与状态 */
+class PlaceRatingOps(
+    val open: Boolean = false,
+    val state: PlaceRatingUiState = PlaceRatingUiState(),
+    val onSelect: (Int) -> Unit = {},
+    val onWithdraw: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onClose: () -> Unit = {},
+)
+
 /** 地点卡片里的操作与可用性 */
 class PlaceCardOps(
     val flags: PlaceCardFlags = PlaceCardFlags(),
@@ -100,6 +112,7 @@ class PlaceCardOps(
     val actions: PlaceCardActions = PlaceCardActions(),
     val panels: PlacePanelActions = PlacePanelActions(),
     val menu: PlaceMenuOps = PlaceMenuOps(),
+    val rating: PlaceRatingOps = PlaceRatingOps(),
 )
 
 @Composable
@@ -124,7 +137,11 @@ internal fun PlaceCardContent(
                 onExpand = onExpand
             )
             PlaceCardMeta(category = place.category, perPersonCost = place.perPersonCost)
-            PlaceCardRating(place = place, semanticColors = semanticColors)
+            PlaceCardRating(
+                place = place,
+                semanticColors = semanticColors,
+                onRating = ops.panels.onRating
+            )
             if (expanded) {
                 PlaceCardAddress(place.address)
             }
@@ -241,9 +258,13 @@ private fun PlaceCardMeta(category: String?, perPersonCost: Int?) {
     }
 }
 
-/** 评价摘要行，右侧是评价入口。 */
+/** 评价摘要行，整行点开评价面板。 */
 @Composable
-private fun PlaceCardRating(place: Place, semanticColors: DinnerPartySemanticColors) {
+private fun PlaceCardRating(
+    place: Place,
+    semanticColors: DinnerPartySemanticColors,
+    onRating: () -> Unit,
+) {
     val average = place.ratingAverageOrNull()
     val tier = RatingTier.forAverage(average)
     val tierLabel = ratingTierLabel(tier)
@@ -262,6 +283,7 @@ private fun PlaceCardRating(place: Place, semanticColors: DinnerPartySemanticCol
             .fillMaxWidth()
             .heightIn(min = RatingRowMinHeight)
             .clip(rowShape)
+            .clickable(onClick = onRating)
             .border(1.dp, SaltTheme.colors.stroke, rowShape)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically

@@ -193,6 +193,31 @@
     <string name="rating_summary">%1$s %2$s \u00b7 %3$d ratings</string>
     <string name="rating_summary_empty">No ratings yet</string>
     <string name="rating_action_rate">Rate</string>
+    <string name="rating_tier_hint_strong_yes">Worth the trip</string>
+    <string name="rating_tier_hint_above_average">Fine to stop by</string>
+    <string name="rating_tier_hint_below_average">Not really worth it</string>
+    <string name="rating_tier_hint_strong_no">Avoid</string>
+
+    <!-- Rating panel -->
+    <string name="rating_panel_title">Ratings</string>
+    <string name="rating_panel_count">%1$d ratings</string>
+    <string name="rating_panel_few">Not enough ratings yet</string>
+    <string name="rating_panel_risk">Many low ratings, choose with care</string>
+    <string name="rating_panel_distribution">Rating breakdown</string>
+    <string name="rating_panel_your">Your rating</string>
+    <string name="rating_panel_withdraw">Withdraw my rating</string>
+    <string name="rating_panel_quota">You can rate %1$d more places today (reset at 0:00 Beijing time)</string>
+    <string name="rating_panel_quota_counted">You rated this place today, you can change it anytime</string>
+    <string name="rating_panel_quota_empty">Today\'s %1$d ratings are used up, come back tomorrow</string>
+    <string name="rating_panel_login">Sign in to rate</string>
+    <string name="rating_panel_empty">No ratings yet</string>
+    <string name="rating_panel_loading">Loading ratings…</string>
+    <string name="rating_panel_load_generic">Could not load ratings</string>
+    <string name="rating_panel_retry">Retry</string>
+    <string name="rating_panel_saved">Rated: %1$s</string>
+    <string name="rating_panel_withdrawn">Rating withdrawn</string>
+    <string name="rating_panel_save_generic">Could not submit the rating</string>
+    <string name="rating_panel_save_failed">Rating failed: %1$s</string>
     <string name="search_clear">Clear search</string>
     <string name="search_collapse">Hide search results</string>
     <string name="search_expand">Show search results</string>

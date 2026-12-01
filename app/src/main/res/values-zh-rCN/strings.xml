@@ -139,6 +139,31 @@
     <string name="rating_summary">%1$s %2$s · %3$d 人评价</string>
     <string name="rating_summary_empty">暂无评价</string>
     <string name="rating_action_rate">去评价</string>
+    <string name="rating_tier_hint_strong_yes">值得专程去吃</string>
+    <string name="rating_tier_hint_above_average">路过可以吃</string>
+    <string name="rating_tier_hint_below_average">不太值得去</string>
+    <string name="rating_tier_hint_strong_no">避雷，别去</string>
+
+    <!-- 评价面板 -->
+    <string name="rating_panel_title">评价</string>
+    <string name="rating_panel_count">%1$d 人评价</string>
+    <string name="rating_panel_few">评价人数较少</string>
+    <string name="rating_panel_risk">多人评价偏低，谨慎选择</string>
+    <string name="rating_panel_distribution">评价分布</string>
+    <string name="rating_panel_your">你的评价</string>
+    <string name="rating_panel_withdraw">撤回我的评价</string>
+    <string name="rating_panel_quota">今天还能评价 %1$d 家店（北京时间 0 点重置）</string>
+    <string name="rating_panel_quota_counted">今天已经评过这家，可以随时改</string>
+    <string name="rating_panel_quota_empty">今天的 %1$d 次评价已用完，明天再来吧</string>
+    <string name="rating_panel_login">登录后评价</string>
+    <string name="rating_panel_empty">还没有评价</string>
+    <string name="rating_panel_loading">正在加载评价…</string>
+    <string name="rating_panel_load_generic">评价加载失败</string>
+    <string name="rating_panel_retry">重试</string>
+    <string name="rating_panel_saved">已评价：%1$s</string>
+    <string name="rating_panel_withdrawn">已撤回评价</string>
+    <string name="rating_panel_save_generic">评价提交失败</string>
+    <string name="rating_panel_save_failed">评价失败：%1$s</string>
 
     <!-- 登录 / 注册 -->
     <string name="login_title">博丽大结界通行</string>

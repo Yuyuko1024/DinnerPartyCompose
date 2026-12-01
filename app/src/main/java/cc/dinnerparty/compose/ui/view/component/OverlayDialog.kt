@@ -1,8 +1,8 @@
 package cc.dinnerparty.compose.ui.view.component
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,8 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -143,9 +149,54 @@ private fun BottomDialog(
 ) {
     val scope = rememberCoroutineScope()
     val shape = SaltTheme.shapes.large
-    val dragOffset = remember { Animatable(0f) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableIntStateOf(0) }
     val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+
+    /* 松手结算 位移与速度共用阈值 只结算一次 */
+    fun settle(velocity: Float) {
+        val close = dragOffset > height * DismissFraction || velocity > DismissVelocity
+        scope.launch {
+            if (close) {
+                animate(
+                    dragOffset,
+                    height.toFloat(),
+                    animationSpec = tween(durationMillis = SlideMillis)
+                ) { value, _ ->
+                    dragOffset = value
+                }
+                onDismissRequest()
+            }
+            else {
+                animate(
+                    dragOffset,
+                    0f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy)
+                ) { value, _ ->
+                    dragOffset = value
+                }
+            }
+        }
+    }
+
+    /* 内容能滚时先滚内容 滚到顶后多余的下拉与手柄走同一套结算 */
+    val sheetScroll = object : NestedScrollConnection {
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (source != NestedScrollSource.UserInput) return Offset.Zero
+            if (dragOffset <= 0f && available.y <= 0f) return Offset.Zero
+            val next = (dragOffset + available.y).coerceIn(0f, height.toFloat())
+            val used = next - dragOffset
+            if (used == 0f) return Offset.Zero
+            dragOffset = next
+            return Offset(0f, used)
+        }
+
+        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+            if (dragOffset <= 0f) return Velocity.Zero
+            settle(available.y)
+            return available
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(
@@ -166,7 +217,7 @@ private fun BottomDialog(
                 modifier = modifier
                     .fillMaxWidth()
                     .padding(horizontal = OverlayEdgeGap)
-                    .graphicsLayer { translationY = dragOffset.value }
+                    .graphicsLayer { translationY = dragOffset }
                     .navigationBarsPadding()
                     .padding(bottom = OverlayEdgeGap)
                     .dropShadow(shape, DialogDefaults.ambientShadow)
@@ -174,32 +225,13 @@ private fun BottomDialog(
                     .clip(shape)
                     .background(SaltTheme.colors.background)
                     .onSizeChanged { height = it.height }
+                    .nestedScroll(sheetScroll)
                     .draggable(
                         orientation = Orientation.Vertical,
                         state = rememberDraggableState { delta ->
-                            scope.launch {
-                                dragOffset.snapTo((dragOffset.value + delta).coerceAtLeast(0f))
-                            }
+                            dragOffset = (dragOffset + delta).coerceAtLeast(0f)
                         },
-                        onDragStopped = { velocity ->
-                            val close = dragOffset.value > height * DismissFraction ||
-                                velocity > DismissVelocity
-                            scope.launch {
-                                if (close) {
-                                    dragOffset.animateTo(
-                                        height.toFloat(),
-                                        tween(durationMillis = SlideMillis)
-                                    )
-                                    onDismissRequest()
-                                }
-                                else {
-                                    dragOffset.animateTo(
-                                        0f,
-                                        spring(dampingRatio = Spring.DampingRatioNoBouncy)
-                                    )
-                                }
-                            }
-                        }
+                        onDragStopped = { velocity -> settle(velocity) }
                     )
             ) {
                 Box(
