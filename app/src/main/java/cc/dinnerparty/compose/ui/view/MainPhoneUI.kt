@@ -153,7 +153,7 @@ fun MainPhoneUI(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(),
-            place = place.takeIf { overlay.current == MapOverlay.Place },
+            place = place.takeIf { overlay.contains(MapOverlay.Place) },
             onDismissRequest = onDismissPlaceCard,
             ops = cardOps
         )

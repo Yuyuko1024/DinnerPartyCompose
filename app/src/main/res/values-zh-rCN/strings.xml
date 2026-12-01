@@ -97,6 +97,13 @@
     <string name="place_action_navigate">导航</string>
     <string name="place_action_share">分享</string>
     <string name="place_action_edit">编辑</string>
+    <string name="place_action_comment">评论</string>
+    <string name="place_action_check_in">打卡</string>
+    <string name="place_action_unfavorite">取消收藏</string>
+    <string name="place_comment_later">评论功能尚未接入</string>
+    <string name="place_check_in_later">打卡功能尚未接入</string>
+    <string name="place_share_title">分享地点</string>
+    <string name="place_navigate_missing">没有找到可用的地图应用</string>
 
     <!-- Place form -->
     <string name="place_form_add_title">新增地点</string>

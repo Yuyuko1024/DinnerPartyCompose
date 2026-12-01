@@ -1,6 +1,7 @@
 package cc.dinnerparty.compose.ui.view
 
 import android.Manifest
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -61,7 +62,12 @@ import cc.dinnerparty.compose.ui.view.component.LocalMapHaze
 import cc.dinnerparty.compose.ui.view.component.LocalMotion
 import cc.dinnerparty.compose.ui.view.component.MapEndpoint
 import cc.dinnerparty.compose.ui.view.component.MapRoute
+import cc.dinnerparty.compose.ui.view.content.FavoriteMark
+import cc.dinnerparty.compose.ui.view.content.PlaceCardActions
+import cc.dinnerparty.compose.ui.view.content.PlaceCardFlags
 import cc.dinnerparty.compose.ui.view.content.PlaceCardOps
+import cc.dinnerparty.compose.ui.view.content.PlaceMenuOps
+import cc.dinnerparty.compose.ui.view.content.PlacePanelActions
 import cc.dinnerparty.compose.ui.view.content.PlaceFormEvents
 import cc.dinnerparty.compose.ui.view.content.PlaceFormUi
 import cc.dinnerparty.compose.ui.view.content.UserPlacesOps
@@ -82,6 +88,7 @@ import cc.dinnerparty.compose.ui.viewmodel.SettingsViewModel
 import cc.dinnerparty.compose.ui.viewmodel.UserPlacesViewModel
 import cc.dinnerparty.compose.utils.LocationClient
 import cc.dinnerparty.compose.utils.LocationFailure
+import cc.dinnerparty.compose.utils.MapNavigation
 import cc.dinnerparty.compose.utils.LocationResult
 import cc.dinnerparty.compose.utils.PermissionResult
 import cc.dinnerparty.compose.utils.isGranted
@@ -124,6 +131,8 @@ fun MainView(modifier: Modifier = Modifier) {
     val profileState by profileViewModel.uiState.collectAsStateWithLifecycle()
     val userPlacesState by userPlacesViewModel.uiState.collectAsStateWithLifecycle()
     val favoritesState by favoritesViewModel.uiState.collectAsStateWithLifecycle()
+    val favoriteIds by favoritesViewModel.favoriteIds.collectAsStateWithLifecycle()
+    val favoriteMessage by favoritesViewModel.message.collectAsStateWithLifecycle()
     val alongRouteState by alongRouteViewModel.uiState.collectAsStateWithLifecycle()
     val searchBinding = rememberSearch(searchViewModel)
     val dismiss = rememberDismiss()
@@ -172,6 +181,22 @@ fun MainView(modifier: Modifier = Modifier) {
         profileState.message?.let { message ->
             toast(message)
             profileViewModel.clearMessage()
+        }
+    }
+
+    // 登录状态变了就重读我收藏了哪些地点
+    LaunchedEffect(authState.session?.user?.id) {
+        if (authState.session == null) {
+            favoritesViewModel.clearFavoriteIds()
+        } else {
+            favoritesViewModel.loadFavoriteIds()
+        }
+    }
+
+    LaunchedEffect(favoriteMessage) {
+        favoriteMessage?.let { message ->
+            toast(message)
+            favoritesViewModel.clearMessage()
         }
     }
 
@@ -744,21 +769,75 @@ fun MainView(modifier: Modifier = Modifier) {
         )
 
         // 卡片上的操作，外部地点走新增，站内地点按权限走修改
+        val cardPlace = amapPlace ?: selectedPlace
+        val cardPlaceId = cardPlace?.id
+        val navigateMissing = context.getString(R.string.place_navigate_missing)
+        val commentLater = context.getString(R.string.place_comment_later)
+        val checkInLater = context.getString(R.string.place_check_in_later)
+        val shareTitle = context.getString(R.string.place_share_title)
+
+        // 分享出去带地点名与站内链接
+        val sharePlace: (Place) -> Unit = { target ->
+            val link = target.id?.let { "https://www.dinnerparty.cc/p/$it" }.orEmpty()
+            val body = listOf(target.name.orEmpty(), link)
+                .filter { it.isNotBlank() }
+                .joinToString("\n")
+            context.startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, body)
+                    },
+                    shareTitle,
+                )
+            )
+        }
+
         val cardOps = PlaceCardOps(
-            external = amapPlace != null,
-            canEdit = selectedPlace?.canManage(authState.session?.user) == true,
-            onAdd = {
-                requireLogin {
-                    amapPlace?.let { place ->
-                        startCreate(
-                            LatLng(place.latitude ?: 0.0, place.longitude ?: 0.0),
-                            place.name.orEmpty(),
-                            place.address.orEmpty(),
-                        )
+            flags = PlaceCardFlags(
+                external = amapPlace != null,
+                canEdit = selectedPlace?.canManage(authState.session?.user) == true,
+                navigable = cardPlace?.latitude != null && cardPlace.longitude != null,
+            ),
+            favorite = FavoriteMark(
+                favorited = cardPlaceId != null && cardPlaceId in favoriteIds,
+                enabled = cardPlaceId != null,
+            ),
+            actions = PlaceCardActions(
+                onNavigate = {
+                    val target = cardPlace
+                    if (target == null || !MapNavigation.start(context, target)) {
+                        toast(navigateMissing)
                     }
-                }
-            },
-            onEdit = { selectedPlace?.let(startEdit) },
+                },
+                onFavorite = {
+                    requireLogin {
+                        cardPlaceId?.let(favoritesViewModel::toggleFavorite)
+                    }
+                },
+                onAdd = {
+                    requireLogin {
+                        amapPlace?.let { place ->
+                            startCreate(
+                                LatLng(place.latitude ?: 0.0, place.longitude ?: 0.0),
+                                place.name.orEmpty(),
+                                place.address.orEmpty(),
+                            )
+                        }
+                    }
+                },
+                onEdit = { selectedPlace?.let(startEdit) },
+            ),
+            panels = PlacePanelActions(
+                onComment = { toast(commentLater) },
+                onCheckIn = { toast(checkInLater) },
+            ),
+            menu = PlaceMenuOps(
+                open = overlay.current == MapOverlay.PlaceMenu,
+                onOpen = { overlay.push(MapOverlay.PlaceMenu) },
+                onDismiss = { overlay.popIfTop(MapOverlay.PlaceMenu) },
+                onShare = { cardPlace?.let(sharePlace) },
+            ),
         )
         val formUi = PlaceFormUi(state = formState, events = formEvents)
 

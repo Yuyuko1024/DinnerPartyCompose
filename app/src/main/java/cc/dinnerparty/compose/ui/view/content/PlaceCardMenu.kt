@@ -1,0 +1,155 @@
+package cc.dinnerparty.compose.ui.view.content
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
+import cc.dinnerparty.compose.R
+import com.moriafly.salt.ui.Icon
+import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Text
+
+/** 地点卡片二级菜单的一项 */
+class PlaceMenuItem(
+    val icon: ImageVector,
+    val label: String,
+    val onClick: () -> Unit,
+)
+
+/**
+ * 二级菜单的行项
+ * 分享和编辑按条件出现，外部地点给的是添加
+ */
+@Composable
+internal fun placeCardMenuItems(ops: PlaceCardOps): List<PlaceMenuItem> = buildList {
+    add(
+        PlaceMenuItem(
+            icon = Icons.Outlined.Share,
+            label = stringResource(R.string.place_action_share),
+            onClick = ops.menu.onShare
+        )
+    )
+    if (ops.flags.canEdit) {
+        add(
+            PlaceMenuItem(
+                icon = Icons.Outlined.Edit,
+                label = stringResource(R.string.place_action_edit),
+                onClick = ops.actions.onEdit
+            )
+        )
+    }
+    if (ops.flags.external) {
+        add(
+            PlaceMenuItem(
+                icon = Icons.Outlined.Add,
+                label = stringResource(R.string.action_add),
+                onClick = ops.actions.onAdd
+            )
+        )
+    }
+}
+
+/**
+ * 二级菜单内容
+ * 行项点击后先关闭菜单再执行动作
+ */
+@Composable
+internal fun PlaceCardMenuContent(
+    title: String,
+    items: List<PlaceMenuItem>,
+    onDismiss: () -> Unit,
+    showClose: Boolean = false,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                color = SaltTheme.colors.subText,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (showClose) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = SaltTheme.colors.subText
+                    )
+                }
+            }
+        }
+        items.forEach { item ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .clip(SaltTheme.shapes.small)
+                    .clickable {
+                        onDismiss()
+                        item.onClick()
+                    }
+                    .padding(horizontal = 12.dp)
+                    .heightIn(min = MenuRowMinHeight),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = item.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = SaltTheme.colors.subText
+                )
+                Text(
+                    text = item.label,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .weight(1f),
+                    color = SaltTheme.colors.text,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+private val MenuRowMinHeight = 48.dp

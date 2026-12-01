@@ -153,7 +153,7 @@ fun MainPadUI(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = FloatingActionTopPadding),
-                place = place.takeIf { overlay.current == MapOverlay.Place },
+                place = place.takeIf { overlay.contains(MapOverlay.Place) },
                 onDismissRequest = onDismissPlaceCard,
                 ops = cardOps
             )

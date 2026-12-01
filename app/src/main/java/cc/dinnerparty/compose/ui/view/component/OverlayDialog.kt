@@ -1,0 +1,222 @@
+package cc.dinnerparty.compose.ui.view.component
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import cc.dinnerparty.compose.ui.adaptive.LocalIsTablet
+import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.dialog.DialogDefaults
+import kotlinx.coroutines.launch
+
+/** 平板居中时的弹窗宽度 */
+private val OverlayDialogWidth = 360.dp
+
+/** 平板居中时的圆角 */
+private val OverlayDialogCenterShape = RoundedCornerShape(20.dp)
+
+/** 拖拽手柄区高度 与一级浮层一致 */
+private val HandleZone = 24.dp
+
+/** 手柄胶囊尺寸 */
+private val HandleWidth = 36.dp
+private val HandleHeight = 4.dp
+
+/** 手柄透明度 */
+private const val HandleAlpha = 0.35f
+
+/** 下拉超过自身高度的这个比例就关闭 */
+private const val DismissFraction = 0.25f
+
+/** 下拉速度超过这个值就关闭 */
+private const val DismissVelocity = 900f
+
+/** 滑入滑出时长 */
+private const val SlideMillis = 220
+
+/**
+ * 浮层上的二级弹窗
+ * 手机端是可下拉关闭的底部弹窗 平板端居中
+ * 独立窗口承载 由系统压暗下层 不叠液态玻璃
+ */
+@Composable
+fun OverlayDialog(
+    visible: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (!visible) return
+
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        if (LocalIsTablet.current) {
+            CenterDialog(modifier = modifier, onDismissRequest = onDismissRequest, content = content)
+        } else {
+            BottomDialog(
+                modifier = modifier,
+                onDismissRequest = onDismissRequest,
+                content = content
+            )
+        }
+    }
+}
+
+/** 平板端 居中弹窗 */
+@Composable
+private fun CenterDialog(
+    modifier: Modifier,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = OverlayDialogCenterShape
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismissRequest
+                )
+        )
+        Column(
+            modifier = modifier
+                .width(OverlayDialogWidth)
+                .dropShadow(shape, DialogDefaults.ambientShadow)
+                .dropShadow(shape, DialogDefaults.keyShadow)
+                .background(SaltTheme.colors.background, shape)
+                .padding(vertical = 8.dp),
+            content = content
+        )
+    }
+}
+
+/** 手机端 贴底 下拉可关 圆角与边距跟一级浮层对齐 */
+@Composable
+private fun BottomDialog(
+    modifier: Modifier,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val shape = SaltTheme.shapes.large
+    val dragOffset = remember { Animatable(0f) }
+    var height by remember { mutableIntStateOf(0) }
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismissRequest
+                )
+        )
+        AnimatedVisibility(
+            visibleState = shown,
+            enter = slideInVertically { it },
+            exit = slideOutVertically { it }
+        ) {
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = OverlayEdgeGap)
+                    .graphicsLayer { translationY = dragOffset.value }
+                    .navigationBarsPadding()
+                    .padding(bottom = OverlayEdgeGap)
+                    .dropShadow(shape, DialogDefaults.ambientShadow)
+                    .dropShadow(shape, DialogDefaults.keyShadow)
+                    .clip(shape)
+                    .background(SaltTheme.colors.background)
+                    .onSizeChanged { height = it.height }
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        state = rememberDraggableState { delta ->
+                            scope.launch {
+                                dragOffset.snapTo((dragOffset.value + delta).coerceAtLeast(0f))
+                            }
+                        },
+                        onDragStopped = { velocity ->
+                            val close = dragOffset.value > height * DismissFraction ||
+                                velocity > DismissVelocity
+                            scope.launch {
+                                if (close) {
+                                    dragOffset.animateTo(
+                                        height.toFloat(),
+                                        tween(durationMillis = SlideMillis)
+                                    )
+                                    onDismissRequest()
+                                }
+                                else {
+                                    dragOffset.animateTo(
+                                        0f,
+                                        spring(dampingRatio = Spring.DampingRatioNoBouncy)
+                                    )
+                                }
+                            }
+                        }
+                    )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(HandleZone),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(HandleWidth, HandleHeight)
+                            .clip(CircleShape)
+                            .background(SaltTheme.colors.subText.copy(alpha = HandleAlpha))
+                    )
+                }
+                content()
+            }
+        }
+    }
+}

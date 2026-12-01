@@ -31,7 +31,51 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
     private val _uiState = MutableStateFlow(FavoritesUiState())
     val uiState: StateFlow<FavoritesUiState> = _uiState.asStateFlow()
 
+    // 当前用户收藏了哪些地点 卡片上的心心用这个
+    private val _favoriteIds = MutableStateFlow<Set<Long>>(emptySet())
+    val favoriteIds: StateFlow<Set<Long>> = _favoriteIds.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
     private var loadJob: Job? = null
+
+    /** 读一次我的收藏 未登录或失败都按空集处理 */
+    fun loadFavoriteIds() {
+        viewModelScope.launch {
+            runCatching { repo.getFavoriteIds() }
+                .onSuccess { ids -> _favoriteIds.value = ids }
+                .onFailure { _favoriteIds.value = emptySet() }
+        }
+    }
+
+    /** 退出登录后清掉本地收藏标记 */
+    fun clearFavoriteIds() {
+        _favoriteIds.value = emptySet()
+    }
+
+    /** 收藏与取消收藏 先改本地再发请求 失败回滚 */
+    fun toggleFavorite(placeId: Long) {
+        val wasFavorite = placeId in _favoriteIds.value
+        _favoriteIds.update { current ->
+            if (wasFavorite) current - placeId else current + placeId
+        }
+        viewModelScope.launch {
+            runCatching {
+                if (wasFavorite) repo.removeFavorite(placeId) else repo.addFavorite(placeId)
+            }.onFailure { error ->
+                _favoriteIds.update { current ->
+                    if (wasFavorite) current + placeId else current - placeId
+                }
+                _message.value = error.message ?: text(R.string.favorites_failed)
+            }
+        }
+    }
+
+    /** 提示已经显示过 */
+    fun clearMessage() {
+        _message.value = null
+    }
 
     /** 打开这位住民的收藏 每次都重新读一次 */
     fun open(userId: String) {

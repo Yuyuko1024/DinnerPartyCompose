@@ -177,6 +177,13 @@
     <string name="place_action_navigate">Navigate</string>
     <string name="place_action_share">Share</string>
     <string name="place_action_edit">Edit</string>
+    <string name="place_action_comment">Comments</string>
+    <string name="place_action_check_in">Check in</string>
+    <string name="place_action_unfavorite">Remove from favorites</string>
+    <string name="place_comment_later">Comments are not available yet</string>
+    <string name="place_check_in_later">Check in is not available yet</string>
+    <string name="place_share_title">Share place</string>
+    <string name="place_navigate_missing">No map app available for navigation</string>
 
     <!-- Rating tiers -->
     <string name="rating_tier_strong_yes">Strongly recommended</string>

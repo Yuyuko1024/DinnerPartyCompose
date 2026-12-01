@@ -2,7 +2,11 @@ package cc.dinnerparty.compose.ui.view.content.phone
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -36,11 +40,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import cc.dinnerparty.compose.ui.view.component.LocalMotion
 import cc.dinnerparty.compose.ui.view.component.OverlayEdgeGap
@@ -51,13 +61,19 @@ import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
 import java.util.concurrent.CancellationException
 
-/** 手机端底部浮层，从底部滑入滑出。 */
+/**
+ * 手机端底部浮层，从底部滑入滑出
+ * 手柄区与内容区共用一套下拉位移，内容能滚动时优先让内容滚
+ */
 @Composable
 fun <T : Any> PhoneSheet(
     value: T?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     modal: Boolean = false,
+    expandable: Boolean = false,
+    expanded: Boolean = false,
+    onExpandedChange: (Boolean) -> Unit = {},
     content: @Composable (T) -> Unit
 ) {
     // 滑入滑出动画期间保留内容
@@ -66,18 +82,79 @@ fun <T : Any> PhoneSheet(
     val motion = LocalMotion.current
     val sheetShape = SaltTheme.shapes.large
 
-    // 返回手势的拖动位移，0 为原位、1 为完全移出屏幕
+    // 返回手势的进度，1 为完全移出屏幕
     val backOffset = remember { Animatable(0f) }
-    val dragOffset = remember { Animatable(0f) }
+    // 下拉位移直接写状态，跟着手指走，避免每个事件都开协程造成滞后
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     val scrollState = rememberScrollState()
     var sheetHeight by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val expandDistancePx = with(density) { ExpandDistance.toPx() }
+    val expandLimitPx = with(density) { ExpandDragLimit.toPx() }
+
+    // 松手回弹
+    val settleTo: (Float) -> Unit = { target ->
+        scope.launch {
+            animate(
+                initialValue = dragOffset,
+                targetValue = target,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy)
+            ) { current, _ ->
+                dragOffset = current
+            }
+        }
+    }
+
+    // 松手后按位移与速度决定收起 回弹 还是关闭 手柄与内容区共用同一套阈值
+    val settleDrag: (Float) -> Unit = { velocity ->
+        when {
+            expandable && !expanded &&
+                (dragOffset <= -expandDistancePx || velocity <= -ExpandVelocity) -> {
+                settleTo(0f)
+                onExpandedChange(true)
+            }
+            expanded && (dragOffset >= expandDistancePx || velocity >= ExpandVelocity) -> {
+                settleTo(0f)
+                onExpandedChange(false)
+            }
+            dragOffset >= sheetHeight * DismissFraction ||
+                velocity >= DismissVelocity -> onDismissRequest()
+            else -> settleTo(0f)
+        }
+    }
+
+    // 内容区手势 手柄能做的这里也要能做 内容能滚时先滚内容
+    val sheetNestedScroll = remember(expandable, expanded) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                if (scrollState.value > 0) return Offset.Zero
+                // 内容没得滚时才允许上拉 否则上拉是正常滚动
+                if (available.y < 0f && scrollState.maxValue > 0) return Offset.Zero
+                val lower = if (expandable && expanded) 0f else -expandLimitPx
+                val next = (dragOffset + available.y).coerceIn(lower, sheetHeight)
+                val consumed = next - dragOffset
+                if (consumed == 0f) return Offset.Zero
+                dragOffset = next
+                return Offset(0f, consumed)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (dragOffset == 0f) return Velocity.Zero
+                settleDrag(available.y)
+                return available
+            }
+        }
+    }
+
     PredictiveBackHandler(enabled = value != null) { progress ->
         try {
             progress.collect { backOffset.snapTo(it.progress) }
             onDismissRequest()
-        } catch (_: CancellationException) {
-            // 手势取消，回弹到原位
+        }
+        catch (_: CancellationException) {
+            // 手势取消 回弹到原位
             scope.launch { backOffset.animateTo(0f) }
         }
     }
@@ -86,7 +163,7 @@ fun <T : Any> PhoneSheet(
     LaunchedEffect(value) {
         if (value != null) {
             backOffset.snapTo(0f)
-            dragOffset.snapTo(0f)
+            dragOffset = 0f
             scrollState.scrollTo(0)
         }
     }
@@ -95,7 +172,7 @@ fun <T : Any> PhoneSheet(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter
     ) {
-        // 模态遮罩，点击关闭
+        // 模态遮罩 点击关闭
         AnimatedVisibility(
             visible = modal && value != null,
             enter = fadeIn(),
@@ -120,7 +197,7 @@ fun <T : Any> PhoneSheet(
             modifier = modifier
                 .onSizeChanged { sheetHeight = it.height.toFloat() }
                 .graphicsLayer {
-                    translationY = backOffset.value * size.height + dragOffset.value
+                    translationY = backOffset.value * size.height + dragOffset
                 }
         ) {
             shown?.let {
@@ -130,6 +207,7 @@ fun <T : Any> PhoneSheet(
                         .padding(horizontal = OverlayEdgeGap)
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(bottom = OverlayEdgeGap)
+                        .nestedScroll(sheetNestedScroll)
                         .blockTouch()
                         .mapGlass(sheetShape)
                 ) {
@@ -137,35 +215,33 @@ fun <T : Any> PhoneSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = maxHeight * SheetMaxRatio)
+                            .animateContentSize()
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(HandleZone)
-                                .pointerInput(value) {
+                                .pointerInput(value, expandable, expanded) {
                                     if (value == null) return@pointerInput
                                     val tracker = VelocityTracker()
+                                    val handleLower = if (expandable && expanded) 0f else -expandLimitPx
                                     var dragged = 0f
                                     detectVerticalDragGestures(
                                         onDragStart = {
                                             tracker.resetTracking()
-                                            dragged = dragOffset.value
+                                            dragged = dragOffset
                                         },
                                         onVerticalDrag = { change, amount ->
                                             change.consume()
                                             tracker.addPosition(change.uptimeMillis, change.position)
-                                            dragged = (dragged + amount).coerceAtLeast(0f)
-                                            scope.launch { dragOffset.snapTo(dragged) }
+                                            dragged = (dragged + amount).coerceIn(handleLower, sheetHeight)
+                                            dragOffset = dragged
                                         },
                                         onDragEnd = {
-                                            val velocity = tracker.calculateVelocity().y
-                                            val dismiss = dragged >= sheetHeight * DismissFraction ||
-                                                velocity >= DismissVelocity
-                                            if (dismiss) onDismissRequest()
-                                            else scope.launch { dragOffset.animateTo(0f) }
+                                            settleDrag(tracker.calculateVelocity().y)
                                         },
                                         onDragCancel = {
-                                            scope.launch { dragOffset.animateTo(0f) }
+                                            settleTo(0f)
                                         }
                                     )
                                 },
@@ -205,25 +281,39 @@ private const val DismissFraction = 0.25f
 
 private const val DismissVelocity = 900f
 
+/** 展开与收起的手势阈值 */
+private val ExpandDistance = 36.dp
+
+/** 未展开时允许向上拖动的橡皮筋距离 */
+private val ExpandDragLimit = 48.dp
+
+private const val ExpandVelocity = 350f
+
 /** 面板最大高度占屏幕比例 */
 private const val SheetMaxRatio = 0.92f
 
-/** 手机端底部浮层，内容与数据无关。 */
+/** 手机端底部浮层 内容与数据无关 */
 @Composable
 fun PhoneSheet(
     visible: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     modal: Boolean = false,
+    expandable: Boolean = false,
+    expanded: Boolean = false,
+    onExpandedChange: (Boolean) -> Unit = {},
     content: @Composable () -> Unit
 ) {
     PhoneSheet(
         value = if (visible) Unit else null,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        modal = modal
+        modal = modal,
+        expandable = expandable,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange
     ) { content() }
 }
 
-/** 模态遮罩颜色。 */
+/** 模态遮罩颜色 */
 private val ScrimColor = Color.Black.copy(alpha = 0.32f)

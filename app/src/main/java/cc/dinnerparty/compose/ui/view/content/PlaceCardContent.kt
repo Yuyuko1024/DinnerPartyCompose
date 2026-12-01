@@ -17,18 +17,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.outlined.SentimentDissatisfied
 import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material.icons.outlined.SentimentVeryDissatisfied
 import androidx.compose.material.icons.outlined.SentimentVerySatisfied
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -57,12 +58,48 @@ import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import java.util.Locale
 
-/** 地点卡片里的操作与可用性。 */
-class PlaceCardOps(
+/** 卡片的显示条件 */
+class PlaceCardFlags(
     val external: Boolean = false,
     val canEdit: Boolean = false,
+    val navigable: Boolean = true,
+)
+
+/** 收藏按钮状态 */
+class FavoriteMark(
+    val favorited: Boolean = false,
+    val enabled: Boolean = false,
+)
+
+/** 一级动作 */
+class PlaceCardActions(
+    val onNavigate: () -> Unit = {},
+    val onFavorite: () -> Unit = {},
     val onAdd: () -> Unit = {},
     val onEdit: () -> Unit = {},
+)
+
+/** 需要面板承载的动作 */
+class PlacePanelActions(
+    val onComment: () -> Unit = {},
+    val onCheckIn: () -> Unit = {},
+)
+
+/** 卡片右上角之外的更多操作 */
+class PlaceMenuOps(
+    val open: Boolean = false,
+    val onOpen: () -> Unit = {},
+    val onDismiss: () -> Unit = {},
+    val onShare: () -> Unit = {},
+)
+
+/** 地点卡片里的操作与可用性 */
+class PlaceCardOps(
+    val flags: PlaceCardFlags = PlaceCardFlags(),
+    val favorite: FavoriteMark = FavoriteMark(),
+    val actions: PlaceCardActions = PlaceCardActions(),
+    val panels: PlacePanelActions = PlacePanelActions(),
+    val menu: PlaceMenuOps = PlaceMenuOps(),
 )
 
 @Composable
@@ -70,18 +107,27 @@ internal fun PlaceCardContent(
     place: Place,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    onExpand: () -> Unit = {},
     ops: PlaceCardOps = PlaceCardOps(),
 ) {
     val semanticColors = dinnerPartySemanticColors()
 
     Column(modifier = modifier.padding(CardPadding)) {
         PlaceCardTitle(name = place.name.orEmpty(), onClose = onClose)
-        if (ops.external) {
+        if (ops.flags.external) {
             PlaceCardAddress(place.address)
         } else {
-            PlaceCardDescription(place.description)
+            PlaceCardDescription(
+                description = place.description,
+                expanded = expanded,
+                onExpand = onExpand
+            )
             PlaceCardMeta(category = place.category, perPersonCost = place.perPersonCost)
             PlaceCardRating(place = place, semanticColors = semanticColors)
+            if (expanded) {
+                PlaceCardAddress(place.address)
+            }
             PlaceCardLastModified(place = place)
         }
         PlaceActionRow(ops = ops)
@@ -130,17 +176,19 @@ private fun PlaceCardAddress(address: String?) {
         text = normalized,
         color = SaltTheme.colors.subText,
         fontSize = 13.sp,
-        lineHeight = 20.sp,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis
+        lineHeight = 20.sp
     )
 }
 
 /**
- * 简介。超过 [DescriptionLimit] 字就截断加省略号，后面接一句淡色提示。
+ * 简介。收起时超过 [DescriptionLimit] 字就截断加省略号，展开时显示全文。
  */
 @Composable
-private fun PlaceCardDescription(description: String?) {
+private fun PlaceCardDescription(
+    description: String?,
+    expanded: Boolean,
+    onExpand: () -> Unit
+) {
     val normalized = remember(description) {
         description.orEmpty().replace(Whitespace, " ").trim()
     }
@@ -148,20 +196,22 @@ private fun PlaceCardDescription(description: String?) {
 
     val openDetails = stringResource(R.string.place_card_open_details)
     val hasMore = normalized.length > DescriptionLimit
-    val body = if (hasMore) normalized.take(DescriptionLimit).trimEnd() + "…" else normalized
+    val body = if (!expanded && hasMore) normalized.take(DescriptionLimit).trimEnd() + "…" else normalized
     val mutedColor = SaltTheme.colors.subText
+    val expandable = hasMore && !expanded
 
     Spacer(modifier = Modifier.height(6.dp))
     Text(
         text = buildAnnotatedString {
             append(body)
-            if (hasMore) {
+            if (expandable) {
                 withStyle(SpanStyle(color = mutedColor)) {
                     append(" ")
                     append(openDetails)
                 }
             }
         },
+        modifier = if (expandable) Modifier.clickable(onClick = onExpand) else Modifier,
         color = SaltTheme.colors.text,
         fontSize = 13.sp,
         lineHeight = 20.sp
@@ -191,7 +241,7 @@ private fun PlaceCardMeta(category: String?, perPersonCost: Int?) {
     }
 }
 
-/** 评价摘要行，右侧是「去评价」入口。 */
+/** 评价摘要行，右侧是评价入口。 */
 @Composable
 private fun PlaceCardRating(place: Place, semanticColors: DinnerPartySemanticColors) {
     val average = place.ratingAverageOrNull()
@@ -263,6 +313,7 @@ private fun PlaceCardLastModified(place: Place) {
     )
 }
 
+/** 一级动作行，外部地点只有导航 收藏 添加 */
 @Composable
 private fun PlaceActionRow(ops: PlaceCardOps) {
     Spacer(modifier = Modifier.height(8.dp))
@@ -270,36 +321,40 @@ private fun PlaceActionRow(ops: PlaceCardOps) {
         PlaceCardAction(
             icon = Icons.Outlined.NearMe,
             contentDescription = stringResource(R.string.place_action_navigate),
-            label = stringResource(R.string.place_action_navigate)
+            label = stringResource(R.string.place_action_navigate),
+            onClick = ops.actions.onNavigate.takeIf { ops.flags.navigable },
         )
         PlaceCardAction(
-            icon = Icons.Outlined.Share,
-            contentDescription = stringResource(R.string.place_action_share),
-            label = stringResource(R.string.place_action_share)
+            icon = if (ops.favorite.favorited) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            contentDescription = stringResource(
+                if (ops.favorite.favorited) R.string.place_action_unfavorite else R.string.action_favorites
+            ),
+            tint = if (ops.favorite.favorited) SaltTheme.colors.highlight else null,
+            onClick = ops.actions.onFavorite.takeIf { ops.favorite.enabled },
         )
-        // 后面三个只出图标
-        PlaceCardAction(
-            icon = Icons.Outlined.FavoriteBorder,
-            contentDescription = stringResource(R.string.action_favorites)
-        )
-        // 外部地点未收录 这里是添加入口
-        if (ops.external) {
+        if (ops.flags.external) {
             PlaceCardAction(
                 icon = Icons.Outlined.Add,
                 contentDescription = stringResource(R.string.action_add),
-                onClick = ops.onAdd,
+                onClick = ops.actions.onAdd,
             )
-        } else if (ops.canEdit) {
+        } else {
             PlaceCardAction(
-                icon = Icons.Outlined.Edit,
-                contentDescription = stringResource(R.string.place_action_edit),
-                onClick = ops.onEdit,
+                icon = Icons.Outlined.ChatBubbleOutline,
+                contentDescription = stringResource(R.string.place_action_comment),
+                onClick = ops.panels.onComment,
+            )
+            PlaceCardAction(
+                icon = Icons.Outlined.MyLocation,
+                contentDescription = stringResource(R.string.place_action_check_in),
+                onClick = ops.panels.onCheckIn,
+            )
+            PlaceCardAction(
+                icon = Icons.Outlined.MoreHoriz,
+                contentDescription = stringResource(R.string.action_more),
+                onClick = ops.menu.onOpen,
             )
         }
-        PlaceCardAction(
-            icon = Icons.Outlined.MoreHoriz,
-            contentDescription = stringResource(R.string.action_more)
-        )
     }
 }
 
@@ -308,6 +363,7 @@ private fun PlaceCardAction(
     icon: ImageVector,
     contentDescription: String,
     label: String? = null,
+    tint: Color? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val btnShape = SaltTheme.shapes.small
@@ -326,12 +382,12 @@ private fun PlaceCardAction(
             imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(20.dp),
-            tint = SaltTheme.colors.text
+            tint = tint ?: SaltTheme.colors.text
         )
         if (label != null) {
             Text(
                 text = label,
-                color = SaltTheme.colors.text,
+                color = tint ?: SaltTheme.colors.text,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
