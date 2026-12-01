@@ -10,6 +10,10 @@ data class User(
     @SerializedName("has_avatar") val hasAvatar: Boolean = false,
 )
 
+/** admin_level 是 YOUMU、YUYUKO、KOMACHI 这类文本，非空即管理员。 */
+val User.isAdmin: Boolean
+    get() = !adminLevel.isNullOrBlank()
+
 /** 登录、注册成功后的住民资料与凭证。 */
 data class AuthResponse(
     val user: User? = null,
