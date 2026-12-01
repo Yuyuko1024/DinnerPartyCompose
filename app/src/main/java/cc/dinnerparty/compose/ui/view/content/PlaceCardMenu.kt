@@ -23,8 +23,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.outlined.Share
 import cc.dinnerparty.compose.R
+import cc.dinnerparty.compose.data.model.tierOf
 import com.moriafly.salt.ui.Icon
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -37,11 +42,19 @@ class PlaceMenuItem(
 )
 
 /**
- * 二级菜单的行项
- * 分享和编辑按条件出现，外部地点给的是添加
+ * 二级菜单的行项 与 web 卡片的「更多」一致：
+ * 详情与图片 分享 编辑 我的评价 修改记录 举报
+ * 外部地点给的是添加
  */
 @Composable
 internal fun placeCardMenuItems(ops: PlaceCardOps): List<PlaceMenuItem> = buildList {
+    add(
+        PlaceMenuItem(
+            icon = Icons.Outlined.Info,
+            label = stringResource(R.string.place_action_details),
+            onClick = ops.menu.onDetails
+        )
+    )
     add(
         PlaceMenuItem(
             icon = Icons.Outlined.Share,
@@ -67,6 +80,32 @@ internal fun placeCardMenuItems(ops: PlaceCardOps): List<PlaceMenuItem> = buildL
             )
         )
     }
+    val mineScore = ops.rating.state.data?.mine?.score
+    val mineTier = mineScore?.let(::tierOf)
+    add(
+        PlaceMenuItem(
+            icon = mineTier?.let(::ratingTierIcon) ?: Icons.Outlined.RateReview,
+            label = mineTier?.let { stringResource(R.string.place_rating_menu_mine, ratingTierLabel(it).orEmpty()) }
+                ?: stringResource(R.string.rating_action_rate),
+            onClick = ops.menu.onRating
+        )
+    )
+    if (ops.flags.canManageComments) {
+        add(
+            PlaceMenuItem(
+                icon = Icons.Outlined.History,
+                label = stringResource(R.string.place_action_history),
+                onClick = ops.menu.onHistory
+            )
+        )
+    }
+    add(
+        PlaceMenuItem(
+            icon = Icons.Outlined.Flag,
+            label = stringResource(R.string.place_action_report),
+            onClick = ops.menu.onReport
+        )
+    )
 }
 
 /**

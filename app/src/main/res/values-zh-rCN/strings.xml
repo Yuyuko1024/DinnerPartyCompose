@@ -100,6 +100,12 @@
     <string name="place_action_comment">评论</string>
     <string name="place_action_check_in">打卡</string>
     <string name="place_action_unfavorite">取消收藏</string>
+    <string name="place_action_favorited">已收藏</string>
+    <string name="place_action_details">详情与图片</string>
+    <string name="place_action_history">修改记录</string>
+    <string name="place_action_report">举报</string>
+    <string name="place_action_not_ready">该功能尚未接入</string>
+    <string name="place_rating_menu_mine">我：%1$s</string>
     <string name="place_comment_later">评论功能尚未接入</string>
     <string name="place_check_in_later">打卡功能尚未接入</string>
     <string name="place_share_title">分享地点</string>

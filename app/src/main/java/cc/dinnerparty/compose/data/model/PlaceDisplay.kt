@@ -1,7 +1,9 @@
 package cc.dinnerparty.compose.data.model
 
 import cc.dinnerparty.compose.api.model.Place
+import cc.dinnerparty.compose.api.model.AdminPermission
 import cc.dinnerparty.compose.api.model.User
+import cc.dinnerparty.compose.api.model.hasPermission
 import kotlin.math.floor
 
 /** 地点评价的四档，与后端 `placeRatings.js` 算出的 `tier` 一一对应。 */
@@ -49,7 +51,7 @@ fun defaultScore(tags: List<String>): Int =
 /** 当前用户能否修改该地点。 */
 fun Place.canManage(user: User?): Boolean {
     if (user == null) return false
-    if ((user.adminLevel?.toIntOrNull() ?: 0) > 0) return true
+    if (user.hasPermission(AdminPermission.MANAGE_PLACES)) return true
     return creatorId != null && creatorId == user.id
 }
 

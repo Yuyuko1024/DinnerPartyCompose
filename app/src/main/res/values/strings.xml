@@ -180,6 +180,12 @@
     <string name="place_action_comment">Comments</string>
     <string name="place_action_check_in">Check in</string>
     <string name="place_action_unfavorite">Remove from favorites</string>
+    <string name="place_action_favorited">Favorited</string>
+    <string name="place_action_details">Details and photos</string>
+    <string name="place_action_history">Edit history</string>
+    <string name="place_action_report">Report</string>
+    <string name="place_action_not_ready">Not available yet</string>
+    <string name="place_rating_menu_mine">Mine: %1$s</string>
     <string name="place_comment_later">Comments are not available yet</string>
     <string name="place_check_in_later">Check in is not available yet</string>
     <string name="place_share_title">Share place</string>

@@ -1,5 +1,6 @@
 package cc.dinnerparty.compose.ui.view.content
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +64,7 @@ import java.util.Locale
 class PlaceCardFlags(
     val external: Boolean = false,
     val canEdit: Boolean = false,
+    val canManageComments: Boolean = false,
     val navigable: Boolean = true,
 )
 
@@ -93,6 +95,10 @@ class PlaceMenuOps(
     val onOpen: () -> Unit = {},
     val onDismiss: () -> Unit = {},
     val onShare: () -> Unit = {},
+    val onDetails: () -> Unit = {},
+    val onRating: () -> Unit = {},
+    val onHistory: () -> Unit = {},
+    val onReport: () -> Unit = {},
 )
 
 /** 评价面板的开关与状态 */
@@ -335,81 +341,141 @@ private fun PlaceCardLastModified(place: Place) {
     )
 }
 
-/** 一级动作行，外部地点只有导航 收藏 添加 */
+/**
+ * 一级动作行，与 web 卡片一致：
+ * 导航是加宽的主按钮，收藏 评论 打卡 竖排图标加文字，更多只留图标
+ * 外部地点给的是 导航 收藏 添加
+ */
 @Composable
 private fun PlaceActionRow(ops: PlaceCardOps) {
-    Spacer(modifier = Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        PlaceCardAction(
+    Spacer(modifier = Modifier.height(10.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PlacePrimaryAction(
             icon = Icons.Outlined.NearMe,
-            contentDescription = stringResource(R.string.place_action_navigate),
             label = stringResource(R.string.place_action_navigate),
-            onClick = ops.actions.onNavigate.takeIf { ops.flags.navigable },
+            enabled = ops.flags.navigable,
+            onClick = ops.actions.onNavigate,
+            modifier = Modifier.weight(1f)
         )
-        PlaceCardAction(
+        PlaceSecondaryAction(
             icon = if (ops.favorite.favorited) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = stringResource(
-                if (ops.favorite.favorited) R.string.place_action_unfavorite else R.string.action_favorites
+            label = stringResource(
+                if (ops.favorite.favorited) R.string.place_action_favorited else R.string.action_favorites
             ),
-            tint = if (ops.favorite.favorited) SaltTheme.colors.highlight else null,
-            onClick = ops.actions.onFavorite.takeIf { ops.favorite.enabled },
+            highlighted = ops.favorite.favorited,
+            enabled = ops.favorite.enabled,
+            onClick = ops.actions.onFavorite
         )
         if (ops.flags.external) {
-            PlaceCardAction(
+            PlaceSecondaryAction(
                 icon = Icons.Outlined.Add,
-                contentDescription = stringResource(R.string.action_add),
-                onClick = ops.actions.onAdd,
+                label = stringResource(R.string.action_add),
+                onClick = ops.actions.onAdd
             )
         } else {
-            PlaceCardAction(
+            PlaceSecondaryAction(
                 icon = Icons.Outlined.ChatBubbleOutline,
-                contentDescription = stringResource(R.string.place_action_comment),
-                onClick = ops.panels.onComment,
+                label = stringResource(R.string.place_action_comment),
+                onClick = ops.panels.onComment
             )
-            PlaceCardAction(
+            PlaceSecondaryAction(
                 icon = Icons.Outlined.MyLocation,
-                contentDescription = stringResource(R.string.place_action_check_in),
-                onClick = ops.panels.onCheckIn,
+                label = stringResource(R.string.place_action_check_in),
+                onClick = ops.panels.onCheckIn
             )
-            PlaceCardAction(
+            PlaceSecondaryAction(
                 icon = Icons.Outlined.MoreHoriz,
-                contentDescription = stringResource(R.string.action_more),
-                onClick = ops.menu.onOpen,
+                label = null,
+                onClick = ops.menu.onOpen
             )
         }
     }
 }
 
+/** 主按钮，导航用 */
 @Composable
-private fun PlaceCardAction(
+private fun PlacePrimaryAction(
     icon: ImageVector,
-    contentDescription: String,
-    label: String? = null,
-    tint: Color? = null,
-    onClick: (() -> Unit)? = null,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val btnShape = SaltTheme.shapes.small
+    val tint = SaltTheme.colors.onHighlight
     Row(
+        modifier = modifier
+            .heightIn(min = ActionButtonMinSize)
+            .clip(btnShape)
+            .background(SaltTheme.colors.highlight.copy(alpha = if (enabled) 1f else DisabledAlpha))
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = tint
+        )
+        Spacer(modifier = Modifier.width(CardGap))
+        Text(
+            text = label,
+            color = tint,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+/** 次要按钮，图标在上文字在下；label 为 null 时只留图标 */
+@Composable
+private fun PlaceSecondaryAction(
+    icon: ImageVector,
+    label: String?,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    highlighted: Boolean = false,
+) {
+    val btnShape = SaltTheme.shapes.small
+    val tint = when {
+        !enabled -> SaltTheme.colors.text.copy(alpha = DisabledAlpha)
+        highlighted -> SaltTheme.colors.highlight
+        else -> SaltTheme.colors.text
+    }
+    val lineColor = when {
+        highlighted -> SaltTheme.colors.highlight
+        else -> SaltTheme.colors.stroke
+    }
+
+    Column(
         modifier = Modifier
             .heightIn(min = ActionButtonMinSize)
             .widthIn(min = ActionButtonMinSize)
             .clip(btnShape)
-            .border(1.dp, SaltTheme.colors.stroke, btnShape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .background(if (highlighted) SaltTheme.colors.highlight.copy(alpha = FavoriteFillAlpha) else Color.Transparent)
+            .border(1.dp, lineColor, btnShape)
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = if (label == null) 0.dp else 8.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = contentDescription,
+            contentDescription = label ?: stringResource(R.string.action_more),
             modifier = Modifier.size(20.dp),
-            tint = tint ?: SaltTheme.colors.text
+            tint = tint
         )
         if (label != null) {
             Text(
                 text = label,
-                color = tint ?: SaltTheme.colors.text,
+                color = tint,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
@@ -450,6 +516,12 @@ private val CardGap = 6.dp
 private val CloseButtonSize = 24.dp
 private val RatingRowMinHeight = 40.dp
 private val ActionButtonMinSize = 44.dp
+
+/** 不可用按钮的透明度 与 web 的 0.55 对齐 */
+private const val DisabledAlpha = 0.55f
+
+/** 已收藏按钮的底色透明度 */
+private const val FavoriteFillAlpha = 0.12f
 
 /** 简介预览的字数上限 */
 private const val DescriptionLimit = 80

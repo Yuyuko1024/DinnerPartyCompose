@@ -23,7 +23,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import cc.dinnerparty.compose.R
+import cc.dinnerparty.compose.api.model.AdminPermission
 import cc.dinnerparty.compose.api.model.Place
+import cc.dinnerparty.compose.api.model.hasPermission
 import cc.dinnerparty.compose.data.cluster.ClusterClick
 import cc.dinnerparty.compose.data.cluster.MapClusterNode
 import cc.dinnerparty.compose.data.model.GeoPoint
@@ -792,6 +794,7 @@ fun MainView(modifier: Modifier = Modifier) {
         val navigateMissing = context.getString(R.string.place_navigate_missing)
         val commentLater = context.getString(R.string.place_comment_later)
         val checkInLater = context.getString(R.string.place_check_in_later)
+        val notReady = context.getString(R.string.place_action_not_ready)
         val shareTitle = context.getString(R.string.place_share_title)
 
         // 分享出去带地点名与站内链接
@@ -815,6 +818,7 @@ fun MainView(modifier: Modifier = Modifier) {
             flags = PlaceCardFlags(
                 external = amapPlace != null,
                 canEdit = selectedPlace?.canManage(authState.session?.user) == true,
+                canManageComments = authState.session?.user?.hasPermission(AdminPermission.MANAGE_COMMENTS) == true,
                 navigable = cardPlace?.latitude != null && cardPlace.longitude != null,
             ),
             favorite = FavoriteMark(
@@ -856,6 +860,10 @@ fun MainView(modifier: Modifier = Modifier) {
                 onOpen = { overlay.push(MapOverlay.PlaceMenu) },
                 onDismiss = { overlay.popIfTop(MapOverlay.PlaceMenu) },
                 onShare = { cardPlace?.let(sharePlace) },
+                onDetails = { toast(notReady) },
+                onRating = { cardPlaceId?.let(ratingViewModel::open) },
+                onHistory = { toast(notReady) },
+                onReport = { toast(notReady) },
             ),
             rating = PlaceRatingOps(
                 open = cardPlaceId != null && ratingState.placeId == cardPlaceId,
