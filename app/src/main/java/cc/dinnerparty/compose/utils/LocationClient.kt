@@ -21,8 +21,8 @@ enum class LocationFailure {
 
 /** 一次定位请求的结果。 */
 sealed interface LocationResult {
-    /** 定位成功，坐标是 GCJ-02。 */
-    data class Success(val position: LatLng) : LocationResult
+    /** 定位成功，坐标是 GCJ-02，[accuracy] 单位是米。 */
+    data class Success(val position: LatLng, val accuracy: Float? = null) : LocationResult
 
     data class Failure(val reason: LocationFailure) : LocationResult
 }
@@ -85,7 +85,10 @@ class LocationClient(context: Context) {
         if (location.errorCode != 0) {
             return LocationResult.Failure(failureOf(location.errorCode))
         }
-        return LocationResult.Success(LatLng(location.latitude, location.longitude))
+        return LocationResult.Success(
+            position = LatLng(location.latitude, location.longitude),
+            accuracy = location.accuracy.takeIf { it > 0f },
+        )
     }
 }
 

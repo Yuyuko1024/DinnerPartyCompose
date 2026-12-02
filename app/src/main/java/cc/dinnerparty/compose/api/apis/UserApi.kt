@@ -5,6 +5,7 @@ import cc.dinnerparty.compose.api.model.AvatarResponse
 import cc.dinnerparty.compose.api.model.SimpleResponse
 import cc.dinnerparty.compose.api.model.UpdatePasswordRequest
 import cc.dinnerparty.compose.api.model.UpdateUsernameRequest
+import cc.dinnerparty.compose.api.model.UserLocationReport
 import cc.dinnerparty.compose.api.model.UserResponse
 import cc.dinnerparty.compose.api.model.VerificationCodeResponse
 import okhttp3.MultipartBody
@@ -25,6 +26,12 @@ interface UserApi {
     /** 获取当前登录住民的最新资料。 */
     @GET("users/me")
     suspend fun me(): UserResponse
+
+    /** 记录最近一次定位，随机美食以它为中心。 */
+    @PUT("users/me/location")
+    suspend fun reportLocation(
+        @Body body: UserLocationReport,
+    ): SimpleResponse
 
     /** 退出当前设备上的登录。 */
     @POST("users/logout")

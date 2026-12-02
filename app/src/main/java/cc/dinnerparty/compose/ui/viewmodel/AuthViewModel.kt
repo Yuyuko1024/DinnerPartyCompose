@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import cc.dinnerparty.compose.api.model.VerificationCodeResponse
 import cc.dinnerparty.compose.data.AuthSession
 import cc.dinnerparty.compose.data.repo.AuthRepo
+import cc.dinnerparty.compose.utils.LocationFix
+import cc.dinnerparty.compose.utils.LocationReporter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +31,9 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = AuthRepo(application)
 
+    // 定位上报与登录态同生命周期，避免账号切换后把上一个人的位置报给新账号
+    private val reporter = LocationReporter { lat, lng -> repo.reportLocation(lat, lng) }
+
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
@@ -36,6 +41,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repo.session.collect { session ->
                 _uiState.update { it.copy(session = session) }
+                reporter.setAuth(session?.token)
             }
         }
         // 冷启动时拉取一次最新住民资料
@@ -99,6 +105,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         submit { repo.deleteAccount() }
     }
 
+    /** 记录最近一次定位，未登录时先留着，登录后补报。 */
+    fun reportLocation(lat: Double, lng: Double, accuracy: Float?) {
+        reporter.located(LocationFix(lat, lng, accuracy))
+    }
+
     /** 清空错误文案。 */
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
@@ -115,6 +126,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 }
             _uiState.update { it.copy(isBusy = false) }
         }
+    }
+
+    /** 停止后台上报。 */
+    override fun onCleared() {
+        reporter.dispose()
+        super.onCleared()
     }
 
     /** 请求验证码，成功后开始倒计时。 */

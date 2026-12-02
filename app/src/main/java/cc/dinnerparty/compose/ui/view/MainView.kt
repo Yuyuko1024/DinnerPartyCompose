@@ -540,12 +540,22 @@ fun MainView(modifier: Modifier = Modifier) {
         }
     }
 
-    val locateUser: (Boolean) -> Unit = { notifyFailure ->
+    // 定位按钮的定位会上报最新位置，冷启动那次不上报
+    val locateUser: (notifyFailure: Boolean, report: Boolean) -> Unit = { notifyFailure, report ->
         locating = true
         locationClient.requestOnce { result ->
             locating = false
             when (result) {
-                is LocationResult.Success -> showUserLocation(result.position)
+                is LocationResult.Success -> {
+                    showUserLocation(result.position)
+                    if (report) {
+                        authViewModel.reportLocation(
+                            result.position.latitude,
+                            result.position.longitude,
+                            result.accuracy,
+                        )
+                    }
+                }
 
                 is LocationResult.Failure -> if (notifyFailure) {
                     Toast.makeText(
@@ -566,7 +576,7 @@ fun MainView(modifier: Modifier = Modifier) {
     LaunchedEffect(amap) {
         if (amap == null) return@LaunchedEffect
         if (LocationPermissions.none { it.isGranted(context) }) return@LaunchedEffect
-        locateUser(false)
+        locateUser(false, false)
     }
 
     val requestLocationPermission = rememberPermissionLauncher(
@@ -574,7 +584,7 @@ fun MainView(modifier: Modifier = Modifier) {
     ) { result ->
         when (result) {
             // 已授权
-            PermissionResult.GRANTED -> locateUser(true)
+            PermissionResult.GRANTED -> locateUser(true, true)
             // 权限被拒
             PermissionResult.DENIED -> Unit
             // 引导去设置页

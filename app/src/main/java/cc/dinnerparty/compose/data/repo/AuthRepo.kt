@@ -11,6 +11,7 @@ import cc.dinnerparty.compose.api.model.AuthResponse
 import cc.dinnerparty.compose.api.model.UpdatePasswordRequest
 import cc.dinnerparty.compose.api.model.UpdateUsernameRequest
 import cc.dinnerparty.compose.api.model.User
+import cc.dinnerparty.compose.api.model.UserLocationReport
 import cc.dinnerparty.compose.api.model.VerificationCodeResponse
 import cc.dinnerparty.compose.data.AuthDataStore
 import cc.dinnerparty.compose.data.AuthSession
@@ -95,8 +96,12 @@ class AuthRepo(context: Context) {
         response.user?.let { authDataStore.saveUser(it) }
     }
 
-    /** 上传裁剪后的头像 成功后回写本地资料 */
-    suspend fun uploadAvatar(bytes: ByteArray): User {
+    /** 记录最近一次定位，坐标是 GCJ-02。 */
+    suspend fun reportLocation(lat: Double, lng: Double) {
+        apiCall { userApi.reportLocation(UserLocationReport(lat, lng)) }
+    }
+
+    /** 上传裁剪后的头像 成功后回写本地资料 */    suspend fun uploadAvatar(bytes: ByteArray): User {
         val body = bytes.toRequestBody("image/jpeg".toMediaType())
         val part = MultipartBody.Part.createFormData("avatar", "avatar.jpg", body)
         val user = apiCall { userApi.uploadAvatar(part) }.user

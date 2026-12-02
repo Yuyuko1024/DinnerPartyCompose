@@ -47,6 +47,12 @@ data class SimpleResponse(
     val success: Boolean = false,
 )
 
+/** 最近一次定位，坐标是 GCJ-02。 */
+data class UserLocationReport(
+    val lat: Double,
+    val lng: Double,
+)
+
 /** 验证码发送结果，[resendAfter] 为秒。 */
 data class VerificationCodeResponse(
     val success: Boolean = false,
