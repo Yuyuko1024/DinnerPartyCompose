@@ -58,6 +58,8 @@ import cc.dinnerparty.compose.ui.view.content.PlaceFormContent
 import cc.dinnerparty.compose.ui.view.content.PlaceFormUi
 import cc.dinnerparty.compose.ui.view.content.FeedbackContent
 import cc.dinnerparty.compose.ui.view.content.FeedbackUi
+import cc.dinnerparty.compose.ui.view.content.CommentContent
+import cc.dinnerparty.compose.ui.view.content.CommentUi
 import cc.dinnerparty.compose.ui.view.content.SearchPanel
 import cc.dinnerparty.compose.ui.view.content.UserPlacesChip
 import cc.dinnerparty.compose.ui.view.content.UserPlacesContent
@@ -112,6 +114,7 @@ fun MainPadUI(
     onDismissCluster: () -> Unit = {},
     form: PlaceFormUi = PlaceFormUi(),
     feedback: FeedbackUi = FeedbackUi(),
+    comment: CommentUi = CommentUi(),
     addMode: Boolean = false,
     onAddClick: () -> Unit = {},
     onDismissPlaceCard: () -> Unit = {},
@@ -159,9 +162,11 @@ fun MainPadUI(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = FloatingActionTopPadding),
-                // 反馈面板打开时侧板让位，关掉再回来
+                // 反馈或写评论面板打开时侧板让位，关掉再回来
                 place = place.takeIf {
-                    overlay.contains(MapOverlay.Place) && overlay.current != MapOverlay.Feedback
+                    overlay.contains(MapOverlay.Place) &&
+                        overlay.current != MapOverlay.Feedback &&
+                        overlay.current != MapOverlay.Comment
                 },
                 onDismissRequest = onDismissPlaceCard,
                 ops = cardOps,
@@ -180,6 +185,20 @@ fun MainPadUI(
                 FeedbackContent(
                     state = feedback.state,
                     events = feedback.events,
+                )
+            }
+
+            // 写评论（评论 + 评价），桌面端用侧板
+            PadPanel(
+                visible = overlay.current == MapOverlay.Comment,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = FloatingActionTopPadding),
+                width = FeedbackPanelWidth,
+            ) {
+                CommentContent(
+                    state = comment.state,
+                    events = comment.events,
                 )
             }
 

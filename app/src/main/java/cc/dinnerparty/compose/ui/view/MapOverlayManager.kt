@@ -19,6 +19,9 @@ enum class MapOverlay {
     /** 意见反馈（含地点举报） */
     Feedback,
 
+    /** 写评论（评论 + 评价） */
+    Comment,
+
     ClusterMembers,
 
     /** 登录 */

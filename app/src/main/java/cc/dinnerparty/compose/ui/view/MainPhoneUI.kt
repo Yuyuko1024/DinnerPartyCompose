@@ -41,6 +41,8 @@ import cc.dinnerparty.compose.ui.view.content.PlaceRatingDialog
 import cc.dinnerparty.compose.ui.view.content.SearchPanel
 import cc.dinnerparty.compose.ui.view.content.FeedbackContent
 import cc.dinnerparty.compose.ui.view.content.FeedbackUi
+import cc.dinnerparty.compose.ui.view.content.CommentContent
+import cc.dinnerparty.compose.ui.view.content.CommentUi
 import cc.dinnerparty.compose.ui.view.content.UserPlacesContent
 import cc.dinnerparty.compose.ui.view.content.UserPlacesChip
 import cc.dinnerparty.compose.ui.view.content.UserPlacesOps
@@ -70,6 +72,7 @@ fun MainPhoneUI(
     onDismissCluster: () -> Unit = {},
     form: PlaceFormUi = PlaceFormUi(),
     feedback: FeedbackUi = FeedbackUi(),
+    comment: CommentUi = CommentUi(),
     addMode: Boolean = false,
     onAddClick: () -> Unit = {},
     onDismissPlaceCard: () -> Unit = {},
@@ -162,7 +165,8 @@ fun MainPhoneUI(
             place = place.takeIf {
                 overlay.contains(MapOverlay.Place) &&
                     overlay.current != MapOverlay.PlaceDetails &&
-                    overlay.current != MapOverlay.Feedback
+                    overlay.current != MapOverlay.Feedback &&
+                    overlay.current != MapOverlay.Comment
             },
             onDismissRequest = onDismissPlaceCard,
             ops = cardOps
@@ -170,7 +174,8 @@ fun MainPhoneUI(
 
         // 卡片「更多 → 详情与图片」的二级浮层，与一级卡片同一套 Sheet
         PhoneSheet(
-            visible = overlay.current == MapOverlay.PlaceDetails,
+            // 用 contains：在上面再压一层评论/举报时详情仍留在下面，关掉上层就回到底层
+            visible = overlay.contains(MapOverlay.PlaceDetails),
             onDismissRequest = { overlay.popIfTop(MapOverlay.PlaceDetails) },
             modal = true
         ) {
@@ -192,6 +197,18 @@ fun MainPhoneUI(
             FeedbackContent(
                 state = feedback.state,
                 events = feedback.events,
+            )
+        }
+
+        // 写评论（评论 + 评价），和卡片同一套 Sheet
+        PhoneSheet(
+            visible = overlay.current == MapOverlay.Comment,
+            onDismissRequest = { overlay.popIfTop(MapOverlay.Comment) },
+            modal = true
+        ) {
+            CommentContent(
+                state = comment.state,
+                events = comment.events,
             )
         }
 

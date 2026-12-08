@@ -60,6 +60,8 @@ import cc.dinnerparty.compose.ui.view.content.AlongRouteOps
 import cc.dinnerparty.compose.ui.view.content.FavoritesOps
 import cc.dinnerparty.compose.ui.view.content.FeedbackEvents
 import cc.dinnerparty.compose.ui.view.content.FeedbackUi
+import cc.dinnerparty.compose.ui.view.content.CommentEvents
+import cc.dinnerparty.compose.ui.view.content.CommentUi
 import cc.dinnerparty.compose.ui.view.component.AmapView
 import cc.dinnerparty.compose.ui.view.component.LocalLiquidGlass
 import cc.dinnerparty.compose.ui.view.component.LocalMapHaze
@@ -90,6 +92,7 @@ import cc.dinnerparty.compose.ui.viewmodel.MapViewModel
 import cc.dinnerparty.compose.ui.viewmodel.PlaceFormViewModel
 import cc.dinnerparty.compose.ui.viewmodel.FeedbackViewModel
 import cc.dinnerparty.compose.ui.viewmodel.FeedbackTypes
+import cc.dinnerparty.compose.ui.viewmodel.CommentViewModel
 import cc.dinnerparty.compose.ui.viewmodel.PlaceRatingViewModel
 import cc.dinnerparty.compose.ui.viewmodel.ProfileViewModel
 import cc.dinnerparty.compose.ui.viewmodel.SearchViewModel
@@ -136,6 +139,7 @@ fun MainView(modifier: Modifier = Modifier) {
     val alongRouteViewModel: AlongRouteViewModel = viewModel()
     val ratingViewModel: PlaceRatingViewModel = viewModel()
     val feedbackViewModel: FeedbackViewModel = viewModel()
+    val commentViewModel: CommentViewModel = viewModel()
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val formState by formViewModel.uiState.collectAsStateWithLifecycle()
@@ -147,6 +151,7 @@ fun MainView(modifier: Modifier = Modifier) {
     val alongRouteState by alongRouteViewModel.uiState.collectAsStateWithLifecycle()
     val ratingState by ratingViewModel.uiState.collectAsStateWithLifecycle()
     val feedbackState by feedbackViewModel.uiState.collectAsStateWithLifecycle()
+    val commentState by commentViewModel.uiState.collectAsStateWithLifecycle()
     val searchBinding = rememberSearch(searchViewModel)
     val dismiss = rememberDismiss()
     var showLocationPermissionGuide by remember { mutableStateOf(false) }
@@ -225,6 +230,23 @@ fun MainView(modifier: Modifier = Modifier) {
         val placeId = ratingState.changedPlaceId ?: return@LaunchedEffect
         if (uiState.selectedPlace?.id == placeId) viewModel.openPlace(placeId)
         ratingViewModel.clearChanged()
+    }
+
+    // 评论提交或删除后收起面板，并重拉地点（评论与评价数都变了）
+    LaunchedEffect(commentState.message) {
+        commentState.message?.let { message ->
+            toast(message)
+            commentViewModel.clearMessage()
+            commentViewModel.close()
+            overlay.popIfTop(MapOverlay.Comment)
+        }
+    }
+
+    LaunchedEffect(commentState.changedPlaceId) {
+        val placeId = commentState.changedPlaceId ?: return@LaunchedEffect
+        if (uiState.selectedPlace?.id == placeId) viewModel.openPlace(placeId)
+        if (ratingState.placeId == placeId) ratingViewModel.open(placeId)
+        commentViewModel.clearChanged()
     }
 
     // 皮肤兑换尚未开放
@@ -809,7 +831,6 @@ fun MainView(modifier: Modifier = Modifier) {
         val cardPlace = amapPlace ?: selectedPlace
         val cardPlaceId = cardPlace?.id
         val navigateMissing = context.getString(R.string.place_navigate_missing)
-        val commentLater = context.getString(R.string.place_comment_later)
         val checkInLater = context.getString(R.string.place_check_in_later)
         val notReady = context.getString(R.string.place_action_not_ready)
         val journeyLater = context.getString(R.string.place_details_journey_later)
@@ -845,6 +866,28 @@ fun MainView(modifier: Modifier = Modifier) {
             )
             feedbackViewModel.open(FeedbackTypes.Report, prefill)
             overlay.push(MapOverlay.Feedback)
+        }
+
+        // 能不能在这家店写评论：收录了的公开地点（与 web 的 canCommentOn 一致）
+        val canComment = cardPlaceId != null &&
+            (cardPlace?.moderationStatus == null || cardPlace.moderationStatus == "visible")
+        val commentWriteLabel = context.getString(
+            if (cardPlace?.comments.orEmpty().any { it.mine }) {
+                R.string.comment_edit_mine
+            } else {
+                R.string.comment_write
+            }
+        )
+        // 写评论 / 修改我的评论 都要先登录
+        val openComment: (Place) -> Unit = { target ->
+            if (target.id == null) {
+                toast(notReady)
+            } else {
+                requireLogin {
+                    commentViewModel.open(target)
+                    overlay.push(MapOverlay.Comment)
+                }
+            }
         }
 
         val cardOps = PlaceCardOps(
@@ -884,7 +927,7 @@ fun MainView(modifier: Modifier = Modifier) {
                 onEdit = { selectedPlace?.let(startEdit) },
             ),
             panels = PlacePanelActions(
-                onComment = { toast(commentLater) },
+                onComment = { cardPlace?.let(openComment) },
                 onCheckIn = { toast(checkInLater) },
                 onRating = { cardPlaceId?.let(ratingViewModel::open) },
             ),
@@ -921,6 +964,13 @@ fun MainView(modifier: Modifier = Modifier) {
                 onRetryDiaries = viewModel::retryDiaries,
                 onOpenDiary = { toast(journeyLater) },
                 onRecordDiary = { toast(journeyLater) },
+                comments = cardPlace?.comments.orEmpty(),
+                commentWriteLabel = commentWriteLabel,
+                onWriteComment = if (canComment) {
+                    { cardPlace?.let(openComment) }
+                } else {
+                    null
+                },
             ),
         )
         val formUi = PlaceFormUi(state = formState, events = formEvents)
@@ -948,6 +998,21 @@ fun MainView(modifier: Modifier = Modifier) {
                 feedbackViewModel.consumeSubmitted()
             }
         }
+
+        // 撰写评论 / 修改我的评论
+        val commentUi = CommentUi(
+            state = commentState,
+            events = CommentEvents(
+                onContent = commentViewModel::setContent,
+                onScore = commentViewModel::setScore,
+                onSubmit = commentViewModel::submit,
+                onDelete = commentViewModel::delete,
+                onClose = {
+                    commentViewModel.close()
+                    overlay.popIfTop(MapOverlay.Comment)
+                },
+            ),
+        )
 
         // 住民地点筛选的操作
         val userPlacesOps = UserPlacesOps(
@@ -1031,6 +1096,7 @@ fun MainView(modifier: Modifier = Modifier) {
                     onDismissCluster = closeCluster,
                     form = formUi,
                     feedback = feedbackUi,
+                    comment = commentUi,
                     addMode = addMode,
                     onAddClick = toggleAdd,
                     onDismissPlaceCard = {
@@ -1082,6 +1148,7 @@ fun MainView(modifier: Modifier = Modifier) {
                     onDismissCluster = closeCluster,
                     form = formUi,
                     feedback = feedbackUi,
+                    comment = commentUi,
                     addMode = addMode,
                     onAddClick = toggleAdd,
                     onDismissPlaceCard = {

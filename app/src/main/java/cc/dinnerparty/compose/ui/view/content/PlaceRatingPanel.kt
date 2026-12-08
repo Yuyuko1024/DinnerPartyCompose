@@ -299,9 +299,9 @@ private fun DistributionRow(score: Int, summary: RatingSummary, colors: DinnerPa
     }
 }
 
-/** 一个可选档位 */
+/** 一个可选档位 评论表单也复用它 */
 @Composable
-private fun RatingOption(
+internal fun RatingOption(
     score: Int,
     selected: Boolean,
     disabled: Boolean,
@@ -433,7 +433,7 @@ private fun RatingFailure(message: String, onRetry: () -> Unit) {
     }
 }
 
-private fun tierHintRes(tier: RatingTier): Int = when (tier) {
+internal fun tierHintRes(tier: RatingTier): Int = when (tier) {
     RatingTier.STRONG_YES -> R.string.rating_tier_hint_strong_yes
     RatingTier.ABOVE_AVERAGE -> R.string.rating_tier_hint_above_average
     RatingTier.BELOW_AVERAGE -> R.string.rating_tier_hint_below_average

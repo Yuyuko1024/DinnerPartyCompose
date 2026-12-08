@@ -135,6 +135,14 @@ internal fun PlaceDetailsContent(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
+        // 住民评论接在描述后面，与 web 的 PlaceCommentList 一致
+        PlaceCommentLines(
+            comments = details.comments,
+            writeLabel = details.commentWriteLabel,
+            onWrite = details.onWriteComment,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+
         PlaceCardAddress(place.address)
 
         PlaceDiarySection(feed = details.diaries, ops = details)

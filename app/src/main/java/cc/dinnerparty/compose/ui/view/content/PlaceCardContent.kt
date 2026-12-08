@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.dinnerparty.compose.R
 import cc.dinnerparty.compose.api.model.Place
+import cc.dinnerparty.compose.api.model.PlaceComment
 import cc.dinnerparty.compose.api.model.PlaceDiary
 import cc.dinnerparty.compose.data.model.RatingTier
 import cc.dinnerparty.compose.data.model.lastModifiedDate
@@ -114,7 +115,7 @@ class PlaceRatingOps(
     val onClose: () -> Unit = {},
 )
 
-/** 上拉详情里的相关日记 */
+/** 上拉详情里的相关日记与住民评论 */
 class PlaceDetailsOps(
     val diaries: PlaceDiaryFeed = PlaceDiaryFeed(),
     val onLoadDiaries: (Long) -> Unit = {},
@@ -122,6 +123,12 @@ class PlaceDetailsOps(
     val onRetryDiaries: () -> Unit = {},
     val onOpenDiary: (PlaceDiary) -> Unit = {},
     val onRecordDiary: () -> Unit = {},
+    /** 接在描述后面的住民评论 */
+    val comments: List<PlaceComment> = emptyList(),
+    /** 「写评论 / 修改我的评论」的文案，空串表示不显示入口 */
+    val commentWriteLabel: String = "",
+    /** 为空表示不能写（未登录、外部地点等） */
+    val onWriteComment: (() -> Unit)? = null,
 )
 
 /** 地点卡片里的操作与可用性 */
@@ -156,6 +163,15 @@ internal fun PlaceCardContent(
                 expanded = expanded,
                 onExpand = onExpand
             )
+            // 展开后简介下面单开一段评论，与 web 卡片一致（收起时不占地方）
+            if (expanded && ops.details.comments.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                PlaceCommentLines(
+                    comments = ops.details.comments,
+                    writeLabel = ops.details.commentWriteLabel,
+                    onWrite = ops.details.onWriteComment,
+                )
+            }
             PlaceCardMeta(category = place.category, perPersonCost = place.perPersonCost)
             PlaceCardRating(
                 place = place,

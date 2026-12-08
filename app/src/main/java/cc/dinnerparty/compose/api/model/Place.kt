@@ -43,6 +43,8 @@ data class Place(
     @SerializedName("distance_km") val distanceKm: Double? = null,
     // 顺路吃接口带出的与路线距离 单位米
     @SerializedName("distance_to_route") val distanceToRoute: Double? = null,
+    // 详情接口带出的住民评论（他人已公开的 + 自己那条），列表接口没有这个字段
+    val comments: List<PlaceComment>? = null,
     @Transient val aggregateZoom: Int? = null,
     @Transient val aggregateCell: List<Int>? = null,
     @Transient val glyph: Int? = null,

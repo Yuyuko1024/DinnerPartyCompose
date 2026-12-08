@@ -243,6 +243,36 @@
     <string name="feedback_place_report_template">Reported place: %1$s (No. %2$d)\n%3$s\n\nReason:</string>
     <string name="feedback_unnamed_place">Unnamed place</string>
 
+    <!-- Place comments -->
+    <string name="comment_title">Comment</string>
+    <string name="comment_title_with_name">Comment — %1$s</string>
+    <string name="comment_label">Comment</string>
+    <string name="comment_placeholder">Write your comment (optional, rating alone is fine)</string>
+    <string name="comment_notice">Comments appear after the description as \"name: comment\" and become visible to other residents after review.</string>
+    <string name="comment_counter">%1$d / %2$d</string>
+    <string name="comment_rejected_notice">This comment was not approved; editing it submits it for review again.</string>
+    <string name="comment_rating_label">My rating (required)</string>
+    <string name="comment_submit">Submit</string>
+    <string name="comment_submitting">Submitting…</string>
+    <string name="comment_delete">Delete comment</string>
+    <string name="comment_delete_title">Delete this comment?</string>
+    <string name="comment_write">Write a comment</string>
+    <string name="comment_edit_mine">Edit my comment</string>
+    <string name="comment_line">%1$s: %2$s</string>
+    <string name="comment_anonymous">Resident</string>
+    <string name="comment_status_reviewing">Under review, only you can see it</string>
+    <string name="comment_status_rejected">Not approved, only you can see it</string>
+    <string name="comment_status_wrap">(%1$s)</string>
+    <string name="comment_published">Comment published</string>
+    <string name="comment_submitted">Comment submitted; other residents will see it after review.</string>
+    <string name="comment_deleted">Comment deleted</string>
+    <string name="comment_error_short">A comment needs at least %1$d characters</string>
+    <string name="comment_error_long">A comment allows at most %1$d characters</string>
+    <string name="comment_error_rating">Please choose your rating</string>
+    <string name="comment_error_failed">Failed to submit comment: %1$s</string>
+    <string name="comment_error_delete">Failed to delete comment: %1$s</string>
+    <string name="comment_error_generic">Please try again later</string>
+
     <!-- Rating tiers -->
     <string name="rating_tier_strong_yes">Strongly recommended</string>
     <string name="rating_tier_above_average">Above par</string>
