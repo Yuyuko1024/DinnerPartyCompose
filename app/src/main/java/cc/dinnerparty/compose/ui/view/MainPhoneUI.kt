@@ -34,8 +34,10 @@ import cc.dinnerparty.compose.ui.view.content.PanelMaxHeight
 import cc.dinnerparty.compose.ui.view.content.phone.PhoneSheet
 import cc.dinnerparty.compose.ui.view.content.phone.PlaceCardDialog
 import cc.dinnerparty.compose.ui.view.content.PlaceCardOps
+import cc.dinnerparty.compose.ui.view.content.PlaceDetailsContent
 import cc.dinnerparty.compose.ui.view.content.PlaceFormContent
 import cc.dinnerparty.compose.ui.view.content.PlaceFormUi
+import cc.dinnerparty.compose.ui.view.content.PlaceRatingDialog
 import cc.dinnerparty.compose.ui.view.content.SearchPanel
 import cc.dinnerparty.compose.ui.view.content.UserPlacesContent
 import cc.dinnerparty.compose.ui.view.content.UserPlacesChip
@@ -153,9 +155,37 @@ fun MainPhoneUI(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(),
-            place = place.takeIf { overlay.contains(MapOverlay.Place) },
+            // 详情二级浮层打开时卡片让位，关掉详情再回来
+            place = place.takeIf {
+                overlay.contains(MapOverlay.Place) && overlay.current != MapOverlay.PlaceDetails
+            },
             onDismissRequest = onDismissPlaceCard,
             ops = cardOps
+        )
+
+        // 卡片「更多 → 详情与图片」的二级浮层，与一级卡片同一套 Sheet
+        PhoneSheet(
+            visible = overlay.current == MapOverlay.PlaceDetails,
+            onDismissRequest = { overlay.popIfTop(MapOverlay.PlaceDetails) },
+            modal = true
+        ) {
+            place?.let { target ->
+                PlaceDetailsContent(
+                    place = target,
+                    ops = cardOps,
+                    onClose = { overlay.popIfTop(MapOverlay.PlaceDetails) }
+                )
+            }
+        }
+
+        // 详情里的评价行与「更多 → 评价」同一个弹窗，卡片让位后仍要能弹出来
+        PlaceRatingDialog(
+            visible = cardOps.rating.open && place != null,
+            state = cardOps.rating.state,
+            onSelect = cardOps.rating.onSelect,
+            onWithdraw = cardOps.rating.onWithdraw,
+            onRetry = cardOps.rating.onRetry,
+            onDismissRequest = cardOps.rating.onClose,
         )
 
         PhoneSheet(

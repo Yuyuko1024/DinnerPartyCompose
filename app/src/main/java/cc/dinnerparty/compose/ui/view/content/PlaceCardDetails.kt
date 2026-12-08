@@ -123,7 +123,7 @@ internal fun PlaceCardDetails(place: Place, ops: PlaceCardOps) {
 
 /** 相关日记：标题带篇数，失败给提示与重试，没有就给「记录这家店」入口。 */
 @Composable
-private fun PlaceDiarySection(feed: PlaceDiaryFeed, ops: PlaceDetailsOps) {
+internal fun PlaceDiarySection(feed: PlaceDiaryFeed, ops: PlaceDetailsOps) {
     val mutedColor = SaltTheme.colors.subText
     val showCount = feed.total > 0 && feed.items.isNotEmpty()
 
@@ -324,7 +324,7 @@ private fun PlaceDiaryCard(diary: PlaceDiary, ops: PlaceDetailsOps) {
 
 /** 一组图片，竖向排满整行，点按看大图。 */
 @Composable
-private fun PlaceImageGroup(title: String, images: List<String>, onPreview: (String) -> Unit) {
+internal fun PlaceImageGroup(title: String, images: List<String>, onPreview: (String) -> Unit) {
     if (images.isEmpty()) return
 
     Spacer(modifier = Modifier.height(12.dp))
@@ -352,7 +352,7 @@ private fun PlaceImageGroup(title: String, images: List<String>, onPreview: (Str
 
 /** 图片大图预览，黑底加右上角关闭，点空白也能关。 */
 @Composable
-private fun PlaceImagePreviewDialog(url: String?, onDismiss: () -> Unit) {
+internal fun PlaceImagePreviewDialog(url: String?, onDismiss: () -> Unit) {
     if (url == null) return
 
     Dialog(
@@ -471,7 +471,7 @@ private fun avatarModel(author: PlaceDiaryAuthor?): String? =
     )
 
 /** 去掉空地址，预览时不用再判空 */
-private fun cleanImages(images: List<String>?): List<String> =
+internal fun cleanImages(images: List<String>?): List<String> =
     images.orEmpty().filter { it.isNotBlank() }
 
 /** 从 web 对齐的取值 */

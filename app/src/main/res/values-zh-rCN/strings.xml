@@ -129,6 +129,7 @@
     <string name="place_details_close_preview">关闭大图</string>
     <string name="place_details_journey_later">日记模块尚未接入</string>
     <string name="place_details_expand">展开详情</string>
+    <string name="place_details_description">描述</string>
     <string name="place_details_date_none">未设日期</string>
     <string name="place_details_date_today">今天</string>
     <string name="place_details_date_month_day">%1$d月%2$d日</string>

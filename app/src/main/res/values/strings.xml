@@ -208,6 +208,7 @@
     <string name="place_details_image_preview">Photo preview</string>
     <string name="place_details_close_preview">Close photo</string>
     <string name="place_details_journey_later">Diaries are not available yet</string>
+    <string name="place_details_description">Description</string>
     <string name="place_details_expand">View details</string>
     <string name="place_details_date_none">No date</string>
     <string name="place_details_date_today">Today</string>

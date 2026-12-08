@@ -13,6 +13,9 @@ enum class MapOverlay {
     /** 地点卡片的二级菜单 */
     PlaceMenu,
 
+    /** 地点卡片的二级「详情与图片」 */
+    PlaceDetails,
+
     ClusterMembers,
 
     /** 登录 */

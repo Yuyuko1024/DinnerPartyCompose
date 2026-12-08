@@ -12,6 +12,7 @@ import cc.dinnerparty.compose.ui.view.component.OverlayDialog
 import cc.dinnerparty.compose.ui.view.content.PlaceCardContent
 import cc.dinnerparty.compose.ui.view.content.PlaceCardMenuContent
 import cc.dinnerparty.compose.ui.view.content.PlaceCardOps
+import cc.dinnerparty.compose.ui.view.content.PlaceDetailsContent
 import cc.dinnerparty.compose.ui.view.content.PlaceRatingDialog
 import cc.dinnerparty.compose.ui.view.content.placeCardMenuItems
 
@@ -25,6 +26,8 @@ fun PlaceDetailPanel(
     place: Place? = null,
     onDismissRequest: () -> Unit = {},
     ops: PlaceCardOps = PlaceCardOps(),
+    detailsOpen: Boolean = false,
+    onCloseDetails: () -> Unit = {},
 ) {
     // 换一个地点就回到收起态
     var expanded by remember(place?.id) { mutableStateOf(false) }
@@ -32,13 +35,18 @@ fun PlaceDetailPanel(
 
     Box(modifier = modifier) {
         PadPanel(value = place) { shown ->
-            PlaceCardContent(
-                place = shown,
-                onClose = onDismissRequest,
-                expanded = expanded,
-                onExpand = { expanded = !expanded },
-                ops = ops
-            )
+            // 「详情与图片」二级浮层在平板端换成侧板内容，关掉回到卡片
+            if (detailsOpen) {
+                PlaceDetailsContent(place = shown, ops = ops, onClose = onCloseDetails)
+            } else {
+                PlaceCardContent(
+                    place = shown,
+                    onClose = onDismissRequest,
+                    expanded = expanded,
+                    onExpand = { expanded = !expanded },
+                    ops = ops
+                )
+            }
         }
         OverlayDialog(
             visible = ops.menu.open && place != null,

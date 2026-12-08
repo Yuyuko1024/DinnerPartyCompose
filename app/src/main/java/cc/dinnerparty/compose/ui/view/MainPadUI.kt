@@ -155,7 +155,9 @@ fun MainPadUI(
                     .padding(top = FloatingActionTopPadding),
                 place = place.takeIf { overlay.contains(MapOverlay.Place) },
                 onDismissRequest = onDismissPlaceCard,
-                ops = cardOps
+                ops = cardOps,
+                detailsOpen = overlay.current == MapOverlay.PlaceDetails,
+                onCloseDetails = { overlay.popIfTop(MapOverlay.PlaceDetails) }
             )
 
             PadPanel(

@@ -205,7 +205,7 @@ private fun PlaceCardExpandEntry(onExpand: () -> Unit) {
 }
 
 @Composable
-private fun PlaceCardTitle(name: String, onClose: () -> Unit) {
+internal fun PlaceCardTitle(name: String, onClose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = name,
@@ -289,7 +289,7 @@ private fun PlaceCardDescription(
 }
 
 @Composable
-private fun PlaceCardMeta(category: String?, perPersonCost: Int?) {
+internal fun PlaceCardMeta(category: String?, perPersonCost: Int?) {
     Spacer(modifier = Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -313,7 +313,7 @@ private fun PlaceCardMeta(category: String?, perPersonCost: Int?) {
 
 /** 评价摘要行，整行点开评价面板。 */
 @Composable
-private fun PlaceCardRating(
+internal fun PlaceCardRating(
     place: Place,
     semanticColors: DinnerPartySemanticColors,
     onRating: () -> Unit,
@@ -445,7 +445,7 @@ private fun PlaceActionRow(ops: PlaceCardOps) {
 
 /** 主按钮，导航用 */
 @Composable
-private fun PlacePrimaryAction(
+internal fun PlacePrimaryAction(
     icon: ImageVector,
     label: String,
     enabled: Boolean,
