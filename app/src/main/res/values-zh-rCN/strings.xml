@@ -111,6 +111,29 @@
     <string name="place_share_title">分享地点</string>
     <string name="place_navigate_missing">没有找到可用的地图应用</string>
 
+    <!-- Place card details -->
+    <string name="place_details_diaries">相关日记</string>
+    <string name="place_details_diaries_count">相关日记 · %1$d 篇</string>
+    <string name="place_details_diaries_loading">载入中…</string>
+    <string name="place_details_diaries_failed">相关日记加载失败</string>
+    <string name="place_details_diaries_retry">重试</string>
+    <string name="place_details_diaries_empty">还没有相关日记 ·</string>
+    <string name="place_details_diaries_record">记录这家店</string>
+    <string name="place_details_diaries_view_full">查看完整日记</string>
+    <string name="place_details_diaries_view_all">查看全部</string>
+    <string name="place_details_exterior_images">菜品</string>
+    <string name="place_details_menu_images">菜单</string>
+    <string name="place_details_checkin_images">打卡照片</string>
+    <string name="place_details_no_images">暂无相关图片</string>
+    <string name="place_details_image_preview">图片大图预览</string>
+    <string name="place_details_close_preview">关闭大图</string>
+    <string name="place_details_journey_later">日记模块尚未接入</string>
+    <string name="place_details_expand">展开详情</string>
+    <string name="place_details_date_none">未设日期</string>
+    <string name="place_details_date_today">今天</string>
+    <string name="place_details_date_month_day">%1$d月%2$d日</string>
+    <string name="place_details_date_full">%1$d年%2$d月%3$d日</string>
+
     <!-- Place form -->
     <string name="place_form_add_title">新增地点</string>
     <string name="place_form_edit_title">修改地点</string>

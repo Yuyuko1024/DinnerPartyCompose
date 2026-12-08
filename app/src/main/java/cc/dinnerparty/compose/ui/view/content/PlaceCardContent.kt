@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.NearMe
@@ -48,12 +49,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.dinnerparty.compose.R
 import cc.dinnerparty.compose.api.model.Place
+import cc.dinnerparty.compose.api.model.PlaceDiary
 import cc.dinnerparty.compose.data.model.RatingTier
 import cc.dinnerparty.compose.data.model.lastModifiedDate
 import cc.dinnerparty.compose.data.model.lastModifierName
 import cc.dinnerparty.compose.data.model.ratingAverageOrNull
 import cc.dinnerparty.compose.ui.theme.DinnerPartySemanticColors
 import cc.dinnerparty.compose.ui.theme.dinnerPartySemanticColors
+import cc.dinnerparty.compose.ui.viewmodel.PlaceDiaryFeed
 import cc.dinnerparty.compose.ui.viewmodel.PlaceRatingUiState
 import com.moriafly.salt.ui.Icon
 import com.moriafly.salt.ui.SaltTheme
@@ -111,6 +114,16 @@ class PlaceRatingOps(
     val onClose: () -> Unit = {},
 )
 
+/** 上拉详情里的相关日记 */
+class PlaceDetailsOps(
+    val diaries: PlaceDiaryFeed = PlaceDiaryFeed(),
+    val onLoadDiaries: (Long) -> Unit = {},
+    val onLoadMoreDiaries: () -> Unit = {},
+    val onRetryDiaries: () -> Unit = {},
+    val onOpenDiary: (PlaceDiary) -> Unit = {},
+    val onRecordDiary: () -> Unit = {},
+)
+
 /** 地点卡片里的操作与可用性 */
 class PlaceCardOps(
     val flags: PlaceCardFlags = PlaceCardFlags(),
@@ -119,6 +132,7 @@ class PlaceCardOps(
     val panels: PlacePanelActions = PlacePanelActions(),
     val menu: PlaceMenuOps = PlaceMenuOps(),
     val rating: PlaceRatingOps = PlaceRatingOps(),
+    val details: PlaceDetailsOps = PlaceDetailsOps(),
 )
 
 @Composable
@@ -148,12 +162,45 @@ internal fun PlaceCardContent(
                 semanticColors = semanticColors,
                 onRating = ops.panels.onRating
             )
-            if (expanded) {
-                PlaceCardAddress(place.address)
-            }
             PlaceCardLastModified(place = place)
         }
         PlaceActionRow(ops = ops)
+        if (!ops.flags.external) {
+            if (expanded) {
+                PlaceCardDetails(place = place, ops = ops)
+            } else {
+                PlaceCardExpandEntry(onExpand = onExpand)
+            }
+        }
+    }
+}
+
+/** 收起态也要能展开详情，上拉同样会走到这里。 */
+@Composable
+private fun PlaceCardExpandEntry(onExpand: () -> Unit) {
+    Spacer(modifier = Modifier.height(6.dp))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(SaltTheme.shapes.small)
+            .clickable(onClick = onExpand)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.place_details_expand),
+            color = SaltTheme.colors.highlight,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Icon(
+            imageVector = Icons.Outlined.KeyboardArrowDown,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = SaltTheme.colors.highlight
+        )
     }
 }
 
@@ -188,7 +235,7 @@ private fun PlaceCardTitle(name: String, onClose: () -> Unit) {
 
 /** 外部地点只显示地址。 */
 @Composable
-private fun PlaceCardAddress(address: String?) {
+internal fun PlaceCardAddress(address: String?) {
     val normalized = remember(address) {
         address.orEmpty().replace(Whitespace, " ").trim()
     }

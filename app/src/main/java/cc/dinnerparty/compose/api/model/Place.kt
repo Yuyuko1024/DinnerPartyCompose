@@ -27,6 +27,9 @@ data class Place(
     @SerializedName("exterior_images") val exteriorImages: List<String>? = null,
     @JsonAdapter(StringListTypeAdapter::class)
     @SerializedName("menu_images") val menuImages: List<String>? = null,
+    // 打卡照片，元素形如 /places/check-in-photos/{id}，展示前要补成完整地址
+    @JsonAdapter(StringListTypeAdapter::class)
+    @SerializedName("checkin_images") val checkinImages: List<String>? = null,
     @SerializedName("has_vector") val hasVector: Int? = null,
     @SerializedName("vector_updated_at") val vectorUpdatedAt: String? = null,
     val address: String? = null,

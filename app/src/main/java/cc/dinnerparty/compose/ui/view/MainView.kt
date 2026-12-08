@@ -68,6 +68,7 @@ import cc.dinnerparty.compose.ui.view.content.FavoriteMark
 import cc.dinnerparty.compose.ui.view.content.PlaceCardActions
 import cc.dinnerparty.compose.ui.view.content.PlaceCardFlags
 import cc.dinnerparty.compose.ui.view.content.PlaceCardOps
+import cc.dinnerparty.compose.ui.view.content.PlaceDetailsOps
 import cc.dinnerparty.compose.ui.view.content.PlaceMenuOps
 import cc.dinnerparty.compose.ui.view.content.PlaceRatingOps
 import cc.dinnerparty.compose.ui.view.content.PlacePanelActions
@@ -805,6 +806,7 @@ fun MainView(modifier: Modifier = Modifier) {
         val commentLater = context.getString(R.string.place_comment_later)
         val checkInLater = context.getString(R.string.place_check_in_later)
         val notReady = context.getString(R.string.place_action_not_ready)
+        val journeyLater = context.getString(R.string.place_details_journey_later)
         val shareTitle = context.getString(R.string.place_share_title)
 
         // 分享出去带地点名与站内链接
@@ -889,6 +891,14 @@ fun MainView(modifier: Modifier = Modifier) {
                 onWithdraw = { ratingViewModel.withdraw() },
                 onRetry = ratingViewModel::retry,
                 onClose = ratingViewModel::close,
+            ),
+            details = PlaceDetailsOps(
+                diaries = uiState.diaries,
+                onLoadDiaries = viewModel::loadDiaries,
+                onLoadMoreDiaries = viewModel::loadMoreDiaries,
+                onRetryDiaries = viewModel::retryDiaries,
+                onOpenDiary = { toast(journeyLater) },
+                onRecordDiary = { toast(journeyLater) },
             ),
         )
         val formUi = PlaceFormUi(state = formState, events = formEvents)

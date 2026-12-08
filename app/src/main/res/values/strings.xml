@@ -191,6 +191,29 @@
     <string name="place_share_title">Share place</string>
     <string name="place_navigate_missing">No map app available for navigation</string>
 
+    <!-- Place card details -->
+    <string name="place_details_diaries">Related diaries</string>
+    <string name="place_details_diaries_count">Related diaries · %1$d</string>
+    <string name="place_details_diaries_loading">Loading…</string>
+    <string name="place_details_diaries_failed">Diaries failed to load</string>
+    <string name="place_details_diaries_retry">Retry</string>
+    <string name="place_details_diaries_empty">No related diaries yet ·</string>
+    <string name="place_details_diaries_record">Record this place</string>
+    <string name="place_details_diaries_view_full">View full diary</string>
+    <string name="place_details_diaries_view_all">View all</string>
+    <string name="place_details_exterior_images">Dishes</string>
+    <string name="place_details_menu_images">Menu</string>
+    <string name="place_details_checkin_images">Check-in photos</string>
+    <string name="place_details_no_images">No photos yet</string>
+    <string name="place_details_image_preview">Photo preview</string>
+    <string name="place_details_close_preview">Close photo</string>
+    <string name="place_details_journey_later">Diaries are not available yet</string>
+    <string name="place_details_expand">View details</string>
+    <string name="place_details_date_none">No date</string>
+    <string name="place_details_date_today">Today</string>
+    <string name="place_details_date_month_day">%1$d/%2$d</string>
+    <string name="place_details_date_full">%1$d/%2$d/%3$d</string>
+
     <!-- Rating tiers -->
     <string name="rating_tier_strong_yes">Strongly recommended</string>
     <string name="rating_tier_above_average">Above par</string>

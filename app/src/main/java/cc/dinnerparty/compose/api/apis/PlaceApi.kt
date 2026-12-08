@@ -1,6 +1,7 @@
 package cc.dinnerparty.compose.api.apis
 
 import cc.dinnerparty.compose.api.model.Place
+import cc.dinnerparty.compose.api.model.PlaceDiaryPage
 import cc.dinnerparty.compose.api.model.PlaceDraft
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -24,6 +25,14 @@ interface PlaceApi {
     /** 单个地点。 */
     @GET("places/{id}")
     suspend fun getPlace(@Path("id") id: Long): Place
+
+    /** 地点相关的公开日记片段，按日记去重，游标分页。 */
+    @GET("places/{id}/diaries")
+    suspend fun getPlaceDiaries(
+        @Path("id") id: Long,
+        @Query("limit") limit: Int,
+        @Query("cursor") cursor: String?,
+    ): PlaceDiaryPage
 
     /** 按关键词搜索站内地点。 */
     @GET("api/places/search/fast")

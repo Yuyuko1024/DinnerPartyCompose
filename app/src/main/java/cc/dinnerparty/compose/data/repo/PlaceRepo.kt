@@ -6,6 +6,7 @@ import cc.dinnerparty.compose.api.apis.CategoryApi
 import cc.dinnerparty.compose.api.apis.PlaceApi
 import cc.dinnerparty.compose.api.model.Category
 import cc.dinnerparty.compose.api.model.Place
+import cc.dinnerparty.compose.api.model.PlaceDiaryPage
 import cc.dinnerparty.compose.api.model.PlaceDraft
 import cc.dinnerparty.compose.data.model.MapBounds
 
@@ -27,6 +28,10 @@ class PlaceRepo {
 
     /** 单个地点详情。 */
     suspend fun getPlace(id: Long): Place = apiCall { placeApi.getPlace(id) }
+
+    /** 地点相关的公开日记，[cursor] 为 null 时取第一页。 */
+    suspend fun getPlaceDiaries(id: Long, limit: Int, cursor: String? = null): PlaceDiaryPage =
+        apiCall { placeApi.getPlaceDiaries(id, limit, cursor) }
 
     /** 全部分类。 */
     suspend fun getCategories(): List<Category> = apiCall { categoryApi.getCategories() }
