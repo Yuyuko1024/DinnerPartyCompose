@@ -90,15 +90,18 @@ internal fun placeCardMenuItems(ops: PlaceCardOps): List<PlaceMenuItem> = buildL
             onClick = ops.menu.onRating
         )
     )
-    if (ops.flags.canManageComments) {
-        add(
-            PlaceMenuItem(
-                icon = Icons.Outlined.History,
-                label = stringResource(R.string.place_action_history),
-                onClick = ops.menu.onHistory
-            )
-        )
-    }
+    // 修改记录：web 侧是 `isAdmin &&`（MapUI.jsx:2195），且提示写明「仅管理员可查看」
+    // （map:editEvidence.notice）。原生改动记录接口与面板都还没接，管理员点进来只会弹「尚未接入」，
+    // 属于死入口，先停用；接好后连同注释一起恢复。
+    // if (ops.flags.canManageComments) {
+    //     add(
+    //         PlaceMenuItem(
+    //             icon = Icons.Outlined.History,
+    //             label = stringResource(R.string.place_action_history),
+    //             onClick = ops.menu.onHistory
+    //         )
+    //     )
+    // }
     add(
         PlaceMenuItem(
             icon = Icons.Outlined.Flag,

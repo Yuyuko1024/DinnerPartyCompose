@@ -874,7 +874,8 @@ fun MainView(modifier: Modifier = Modifier) {
                 onShare = { cardPlace?.let(sharePlace) },
                 onDetails = { overlay.push(MapOverlay.PlaceDetails) },
                 onRating = { cardPlaceId?.let(ratingViewModel::open) },
-                onHistory = { toast(notReady) },
+                // 修改记录（管理员可见）已停用，见 PlaceCardMenu.kt 的注释；接好接口再恢复
+                // onHistory = { toast(notReady) },
                 onReport = { toast(notReady) },
             ),
             rating = PlaceRatingOps(
