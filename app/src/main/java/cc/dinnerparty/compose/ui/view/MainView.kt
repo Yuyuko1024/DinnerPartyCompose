@@ -58,6 +58,8 @@ import cc.dinnerparty.compose.ui.view.screen.UsernamePageUi
 import cc.dinnerparty.compose.ui.view.content.AccountOps
 import cc.dinnerparty.compose.ui.view.content.AlongRouteOps
 import cc.dinnerparty.compose.ui.view.content.FavoritesOps
+import cc.dinnerparty.compose.ui.view.content.FeedbackEvents
+import cc.dinnerparty.compose.ui.view.content.FeedbackUi
 import cc.dinnerparty.compose.ui.view.component.AmapView
 import cc.dinnerparty.compose.ui.view.component.LocalLiquidGlass
 import cc.dinnerparty.compose.ui.view.component.LocalMapHaze
@@ -86,6 +88,8 @@ import cc.dinnerparty.compose.ui.viewmodel.AlongRouteViewModel
 import cc.dinnerparty.compose.ui.viewmodel.FavoritesViewModel
 import cc.dinnerparty.compose.ui.viewmodel.MapViewModel
 import cc.dinnerparty.compose.ui.viewmodel.PlaceFormViewModel
+import cc.dinnerparty.compose.ui.viewmodel.FeedbackViewModel
+import cc.dinnerparty.compose.ui.viewmodel.FeedbackTypes
 import cc.dinnerparty.compose.ui.viewmodel.PlaceRatingViewModel
 import cc.dinnerparty.compose.ui.viewmodel.ProfileViewModel
 import cc.dinnerparty.compose.ui.viewmodel.SearchViewModel
@@ -131,6 +135,7 @@ fun MainView(modifier: Modifier = Modifier) {
     val favoritesViewModel: FavoritesViewModel = viewModel()
     val alongRouteViewModel: AlongRouteViewModel = viewModel()
     val ratingViewModel: PlaceRatingViewModel = viewModel()
+    val feedbackViewModel: FeedbackViewModel = viewModel()
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val formState by formViewModel.uiState.collectAsStateWithLifecycle()
@@ -141,6 +146,7 @@ fun MainView(modifier: Modifier = Modifier) {
     val favoriteMessage by favoritesViewModel.message.collectAsStateWithLifecycle()
     val alongRouteState by alongRouteViewModel.uiState.collectAsStateWithLifecycle()
     val ratingState by ratingViewModel.uiState.collectAsStateWithLifecycle()
+    val feedbackState by feedbackViewModel.uiState.collectAsStateWithLifecycle()
     val searchBinding = rememberSearch(searchViewModel)
     val dismiss = rememberDismiss()
     var showLocationPermissionGuide by remember { mutableStateOf(false) }
@@ -826,6 +832,21 @@ fun MainView(modifier: Modifier = Modifier) {
             )
         }
 
+        // 举报：预填地点名、编号与站内链接，类型直接落在「不良信息举报」
+        val reportPlace: (Place) -> Unit = { target ->
+            val placeId = target.id ?: 0L
+            val name = target.name?.takeIf { it.isNotBlank() }
+                ?: context.getString(R.string.feedback_unnamed_place)
+            val prefill = context.getString(
+                R.string.feedback_place_report_template,
+                name,
+                placeId,
+                "https://www.dinnerparty.cc/p/$placeId",
+            )
+            feedbackViewModel.open(FeedbackTypes.Report, prefill)
+            overlay.push(MapOverlay.Feedback)
+        }
+
         val cardOps = PlaceCardOps(
             flags = PlaceCardFlags(
                 external = amapPlace != null,
@@ -876,7 +897,7 @@ fun MainView(modifier: Modifier = Modifier) {
                 onRating = { cardPlaceId?.let(ratingViewModel::open) },
                 // 修改记录（管理员可见）已停用，见 PlaceCardMenu.kt 的注释；接好接口再恢复
                 // onHistory = { toast(notReady) },
-                onReport = { toast(notReady) },
+                onReport = { cardPlace?.let { target -> requireLogin { reportPlace(target) } } },
             ),
             rating = PlaceRatingOps(
                 open = cardPlaceId != null && ratingState.placeId == cardPlaceId,
@@ -903,6 +924,30 @@ fun MainView(modifier: Modifier = Modifier) {
             ),
         )
         val formUi = PlaceFormUi(state = formState, events = formEvents)
+
+        // 意见反馈与地点举报
+        val feedbackUi = FeedbackUi(
+            state = feedbackState,
+            events = FeedbackEvents(
+                onType = feedbackViewModel::setType,
+                onContent = feedbackViewModel::setContent,
+                onAddImage = feedbackViewModel::addImage,
+                onRemoveImage = feedbackViewModel::removeImage,
+                onSubmit = feedbackViewModel::submit,
+                onClose = {
+                    feedbackViewModel.close()
+                    overlay.popIfTop(MapOverlay.Feedback)
+                },
+            ),
+        )
+        val feedbackSubmitted = context.getString(R.string.feedback_submitted)
+        LaunchedEffect(feedbackState.submitted) {
+            if (feedbackState.submitted) {
+                toast(feedbackSubmitted)
+                overlay.popIfTop(MapOverlay.Feedback)
+                feedbackViewModel.consumeSubmitted()
+            }
+        }
 
         // 住民地点筛选的操作
         val userPlacesOps = UserPlacesOps(
@@ -985,6 +1030,7 @@ fun MainView(modifier: Modifier = Modifier) {
                     onSelectCluster = selectMember,
                     onDismissCluster = closeCluster,
                     form = formUi,
+                    feedback = feedbackUi,
                     addMode = addMode,
                     onAddClick = toggleAdd,
                     onDismissPlaceCard = {
@@ -1035,6 +1081,7 @@ fun MainView(modifier: Modifier = Modifier) {
                     onSelectCluster = selectMember,
                     onDismissCluster = closeCluster,
                     form = formUi,
+                    feedback = feedbackUi,
                     addMode = addMode,
                     onAddClick = toggleAdd,
                     onDismissPlaceCard = {

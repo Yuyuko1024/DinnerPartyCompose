@@ -102,13 +102,17 @@ internal fun placeCardMenuItems(ops: PlaceCardOps): List<PlaceMenuItem> = buildL
     //         )
     //     )
     // }
-    add(
-        PlaceMenuItem(
-            icon = Icons.Outlined.Flag,
-            label = stringResource(R.string.place_action_report),
-            onClick = ops.menu.onReport
+    // 举报只对站内地点开放：web 的 canReportPlace 要求 place.id 存在（MapUI.jsx:453），
+    // 高德临时点没有编号，举报内容也就无从核对
+    if (!ops.flags.external) {
+        add(
+            PlaceMenuItem(
+                icon = Icons.Outlined.Flag,
+                label = stringResource(R.string.place_action_report),
+                onClick = ops.menu.onReport
+            )
         )
-    )
+    }
 }
 
 /**

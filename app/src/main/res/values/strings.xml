@@ -215,6 +215,34 @@
     <string name="place_details_date_month_day">%1$d/%2$d</string>
     <string name="place_details_date_full">%1$d/%2$d/%3$d</string>
 
+    <!-- Feedback -->
+    <string name="feedback_title">Feedback</string>
+    <string name="feedback_intro">Found a problem or have an idea? Tell us.</string>
+    <string name="feedback_type_label">Type</string>
+    <string name="feedback_type_placeholder">Choose a type</string>
+    <string name="feedback_type_bug">Bug report</string>
+    <string name="feedback_type_suggestion">Feature request</string>
+    <string name="feedback_type_report">Report abuse</string>
+    <string name="feedback_type_account">Account issue</string>
+    <string name="feedback_type_other">Other</string>
+    <string name="feedback_content_label">Content</string>
+    <string name="feedback_content_placeholder">Describe what happened</string>
+    <string name="feedback_counter">%1$d / %2$d</string>
+    <string name="feedback_images_label">Photos (optional)</string>
+    <string name="feedback_images_hint">Up to %1$d photos, visible to admins only.</string>
+    <string name="feedback_image_count">%1$d/%2$d</string>
+    <string name="feedback_add_image">Add photo</string>
+    <string name="feedback_remove_image">Remove photo</string>
+    <string name="feedback_submit">Submit</string>
+    <string name="feedback_submitting">Submitting…</string>
+    <string name="feedback_submitted">Feedback sent. Thank you!</string>
+    <string name="feedback_error_login">Your session expired. Sign in again to submit.</string>
+    <string name="feedback_error_network">Network unavailable, try again later</string>
+    <string name="feedback_error_failed">Submit failed (%1$d), try again later</string>
+    <string name="feedback_error_image">Could not process this photo, try another one</string>
+    <string name="feedback_place_report_template">Reported place: %1$s (No. %2$d)\n%3$s\n\nReason:</string>
+    <string name="feedback_unnamed_place">Unnamed place</string>
+
     <!-- Rating tiers -->
     <string name="rating_tier_strong_yes">Strongly recommended</string>
     <string name="rating_tier_above_average">Above par</string>

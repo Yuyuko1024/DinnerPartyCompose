@@ -56,6 +56,8 @@ import cc.dinnerparty.compose.ui.view.content.PlaceCardOps
 import cc.dinnerparty.compose.ui.view.content.pad.PlaceDetailPanel
 import cc.dinnerparty.compose.ui.view.content.PlaceFormContent
 import cc.dinnerparty.compose.ui.view.content.PlaceFormUi
+import cc.dinnerparty.compose.ui.view.content.FeedbackContent
+import cc.dinnerparty.compose.ui.view.content.FeedbackUi
 import cc.dinnerparty.compose.ui.view.content.SearchPanel
 import cc.dinnerparty.compose.ui.view.content.UserPlacesChip
 import cc.dinnerparty.compose.ui.view.content.UserPlacesContent
@@ -90,6 +92,9 @@ private const val FloatingActionDurationMs = 300
 /** 筛选条与地图底边的距离。 */
 private val ChipBottomPadding = 44.dp
 
+/** 反馈表单比常规侧板宽一些，长文本更好读 */
+private val FeedbackPanelWidth = 420.dp
+
 /** Pad 端地图浮层，顶部 Header，下方右侧依次是详情面板、菜单面板与悬浮钮。 */
 @UnstableSaltUiApi
 @Composable
@@ -106,6 +111,7 @@ fun MainPadUI(
     onSelectCluster: (Place) -> Unit = {},
     onDismissCluster: () -> Unit = {},
     form: PlaceFormUi = PlaceFormUi(),
+    feedback: FeedbackUi = FeedbackUi(),
     addMode: Boolean = false,
     onAddClick: () -> Unit = {},
     onDismissPlaceCard: () -> Unit = {},
@@ -153,12 +159,29 @@ fun MainPadUI(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = FloatingActionTopPadding),
-                place = place.takeIf { overlay.contains(MapOverlay.Place) },
+                // 反馈面板打开时侧板让位，关掉再回来
+                place = place.takeIf {
+                    overlay.contains(MapOverlay.Place) && overlay.current != MapOverlay.Feedback
+                },
                 onDismissRequest = onDismissPlaceCard,
                 ops = cardOps,
                 detailsOpen = overlay.current == MapOverlay.PlaceDetails,
                 onCloseDetails = { overlay.popIfTop(MapOverlay.PlaceDetails) }
             )
+
+            // 意见反馈与地点举报，桌面端用侧板（web 是 center 面板）
+            PadPanel(
+                visible = overlay.current == MapOverlay.Feedback,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = FloatingActionTopPadding),
+                width = FeedbackPanelWidth,
+            ) {
+                FeedbackContent(
+                    state = feedback.state,
+                    events = feedback.events,
+                )
+            }
 
             PadPanel(
                 value = clusterPlaces.takeIf { overlay.current == MapOverlay.ClusterMembers },

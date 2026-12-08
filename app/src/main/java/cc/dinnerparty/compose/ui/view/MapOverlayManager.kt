@@ -16,6 +16,9 @@ enum class MapOverlay {
     /** 地点卡片的二级「详情与图片」 */
     PlaceDetails,
 
+    /** 意见反馈（含地点举报） */
+    Feedback,
+
     ClusterMembers,
 
     /** 登录 */

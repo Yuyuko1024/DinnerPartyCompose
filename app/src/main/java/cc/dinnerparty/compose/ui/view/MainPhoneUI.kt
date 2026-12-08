@@ -39,6 +39,8 @@ import cc.dinnerparty.compose.ui.view.content.PlaceFormContent
 import cc.dinnerparty.compose.ui.view.content.PlaceFormUi
 import cc.dinnerparty.compose.ui.view.content.PlaceRatingDialog
 import cc.dinnerparty.compose.ui.view.content.SearchPanel
+import cc.dinnerparty.compose.ui.view.content.FeedbackContent
+import cc.dinnerparty.compose.ui.view.content.FeedbackUi
 import cc.dinnerparty.compose.ui.view.content.UserPlacesContent
 import cc.dinnerparty.compose.ui.view.content.UserPlacesChip
 import cc.dinnerparty.compose.ui.view.content.UserPlacesOps
@@ -67,6 +69,7 @@ fun MainPhoneUI(
     onSelectCluster: (Place) -> Unit = {},
     onDismissCluster: () -> Unit = {},
     form: PlaceFormUi = PlaceFormUi(),
+    feedback: FeedbackUi = FeedbackUi(),
     addMode: Boolean = false,
     onAddClick: () -> Unit = {},
     onDismissPlaceCard: () -> Unit = {},
@@ -155,9 +158,11 @@ fun MainPhoneUI(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(),
-            // 详情二级浮层打开时卡片让位，关掉详情再回来
+            // 详情或反馈二级浮层打开时卡片让位，关掉再回来
             place = place.takeIf {
-                overlay.contains(MapOverlay.Place) && overlay.current != MapOverlay.PlaceDetails
+                overlay.contains(MapOverlay.Place) &&
+                    overlay.current != MapOverlay.PlaceDetails &&
+                    overlay.current != MapOverlay.Feedback
             },
             onDismissRequest = onDismissPlaceCard,
             ops = cardOps
@@ -176,6 +181,18 @@ fun MainPhoneUI(
                     onClose = { overlay.popIfTop(MapOverlay.PlaceDetails) }
                 )
             }
+        }
+
+        // 意见反馈与地点举报，和卡片同一套 Sheet
+        PhoneSheet(
+            visible = overlay.current == MapOverlay.Feedback,
+            onDismissRequest = { overlay.popIfTop(MapOverlay.Feedback) },
+            modal = true
+        ) {
+            FeedbackContent(
+                state = feedback.state,
+                events = feedback.events,
+            )
         }
 
         // 详情里的评价行与「更多 → 评价」同一个弹窗，卡片让位后仍要能弹出来
