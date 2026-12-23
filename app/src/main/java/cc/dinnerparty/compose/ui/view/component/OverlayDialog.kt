@@ -90,14 +90,14 @@ private const val SlideMillis = 220
 @Composable
 fun OverlayDialog(
     visible: Boolean,
-    onDismissRequest: () -> Unit,
+    onDismissRequest: (() -> Unit)?,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!visible) return
 
     Dialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { onDismissRequest?.invoke() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false
@@ -127,7 +127,7 @@ fun OverlayDialog(
 @Composable
 private fun CenterDialog(
     modifier: Modifier,
-    onDismissRequest: () -> Unit,
+    onDismissRequest: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = OverlayDialogCenterShape
@@ -138,7 +138,7 @@ private fun CenterDialog(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDismissRequest
+                    onClick = { onDismissRequest?.invoke() }
                 )
         )
         Column(
@@ -157,7 +157,7 @@ private fun CenterDialog(
 @Composable
 private fun BottomDialog(
     modifier: Modifier,
-    onDismissRequest: () -> Unit,
+    onDismissRequest: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -168,7 +168,8 @@ private fun BottomDialog(
 
     /* 松手结算 位移与速度共用阈值 只结算一次 */
     fun settle(velocity: Float) {
-        val close = dragOffset > height * DismissFraction || velocity > DismissVelocity
+        val close = onDismissRequest != null &&
+            (dragOffset > height * DismissFraction || velocity > DismissVelocity)
         scope.launch {
             if (close) {
                 animate(
@@ -178,7 +179,7 @@ private fun BottomDialog(
                 ) { value, _ ->
                     dragOffset = value
                 }
-                onDismissRequest()
+                onDismissRequest?.invoke()
             }
             else {
                 animate(
@@ -195,7 +196,7 @@ private fun BottomDialog(
     /* 内容能滚时先滚内容 滚到顶后多余的下拉与手柄走同一套结算 */
     val sheetScroll = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-            if (source != NestedScrollSource.UserInput) return Offset.Zero
+            if (onDismissRequest == null || source != NestedScrollSource.UserInput) return Offset.Zero
             if (dragOffset <= 0f && available.y <= 0f) return Offset.Zero
             val next = (dragOffset + available.y).coerceIn(0f, height.toFloat())
             val used = next - dragOffset
@@ -218,7 +219,7 @@ private fun BottomDialog(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDismissRequest
+                    onClick = { onDismissRequest?.invoke() }
                 )
         )
         AnimatedVisibility(
@@ -240,6 +241,7 @@ private fun BottomDialog(
                     .onSizeChanged { height = it.height }
                     .nestedScroll(sheetScroll)
                     .draggable(
+                        enabled = onDismissRequest != null,
                         orientation = Orientation.Vertical,
                         state = rememberDraggableState { delta ->
                             dragOffset = (dragOffset + delta).coerceAtLeast(0f)

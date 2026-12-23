@@ -21,6 +21,7 @@ enum class MapOverlay {
 
     /** 写评论（评论 + 评价） */
     Comment,
+    CheckIn,
 
     ClusterMembers,
 

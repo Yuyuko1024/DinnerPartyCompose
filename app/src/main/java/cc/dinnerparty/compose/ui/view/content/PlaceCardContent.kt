@@ -179,6 +179,13 @@ internal fun PlaceCardContent(
                 onRating = ops.panels.onRating
             )
             PlaceCardLastModified(place = place)
+            if (place.checkInCount > 0) {
+                Text(
+                    text = stringResource(R.string.check_in_count, place.checkInCount),
+                    color = SaltTheme.colors.subText,
+                    fontSize = 12.sp,
+                )
+            }
         }
         PlaceActionRow(ops = ops)
         if (!ops.flags.external) {

@@ -1,0 +1,19 @@
+<resources>
+    <string name="check_in_title">地点打卡</string>
+    <string name="check_in_count">打卡 %1$d 次</string>
+    <string name="check_in_unavailable">该地点暂不支持打卡</string>
+    <string name="check_in_distance">距离地点小于 100 米时可以打卡。</string>
+    <string name="check_in_description">补充描述（选填）</string>
+    <string name="check_in_rating">评分（选填）</string>
+    <string name="check_in_photos">添加照片（%1$d / 3）</string>
+    <string name="check_in_inaccurate">定位精度约为 %1$d 米，需要 50 米以内。请到门口或窗边重试。</string>
+    <string name="check_in_permission">打卡需要精确位置权限，请在系统设置中开启。</string>
+    <string name="check_in_locating">正在核验位置…</string>
+    <string name="check_in_review">补充描述和照片审核后会显示在地点卡片中。</string>
+    <string name="check_in_success">打卡成功，已投喂小伙伴。</string>
+    <string name="check_in_done">完成</string>
+    <string name="check_in_failed">打卡失败，请重试。</string>
+    <string name="check_in_retry">重试保存评分</string>
+    <string name="check_in_photo_error">无法添加照片，请重试。</string>
+    <string name="check_in_remove">移除照片 %1$d</string>
+</resources>

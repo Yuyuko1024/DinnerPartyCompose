@@ -1,0 +1,19 @@
+<resources>
+    <string name="check_in_title">Check in</string>
+    <string name="check_in_count">Check-ins · %1$d</string>
+    <string name="check_in_unavailable">Check-in is unavailable for this place.</string>
+    <string name="check_in_distance">Check in when you are less than 100 m away.</string>
+    <string name="check_in_description">Description (optional)</string>
+    <string name="check_in_rating">Rating (optional)</string>
+    <string name="check_in_photos">Add photos (%1$d / 3)</string>
+    <string name="check_in_inaccurate">Location accuracy is about %1$d m. Move near a window or outside and retry for 50 m or better.</string>
+    <string name="check_in_permission">Allow precise location in Settings to check in.</string>
+    <string name="check_in_locating">Checking location…</string>
+    <string name="check_in_review">Descriptions and photos will appear on the place card after approval.</string>
+    <string name="check_in_success">Checked in and fed your companion.</string>
+    <string name="check_in_done">Done</string>
+    <string name="check_in_failed">Could not check in. Please retry.</string>
+    <string name="check_in_retry">Retry saving rating</string>
+    <string name="check_in_photo_error">Could not add the photo. Please retry.</string>
+    <string name="check_in_remove">Remove photo %1$d</string>
+</resources>

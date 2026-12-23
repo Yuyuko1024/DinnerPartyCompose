@@ -34,10 +34,14 @@ internal suspend fun decodeImage(context: Context, uri: Uri): Bitmap =
     }
 
 /** 压缩为上传用的 JPEG 字节 */
-internal fun Bitmap.toJpegBytes(): ByteArray {
+internal fun Bitmap.toJpegBytes(
+    maxEdge: Int = UploadMaxEdge,
+    quality: Int = 90,
+    targetBytes: Int = Int.MAX_VALUE,
+): ByteArray {
     val longest = maxOf(width, height)
-    val scaled = if (longest > UploadMaxEdge) {
-        val scale = UploadMaxEdge.toFloat() / longest
+    val scaled = if (longest > maxEdge) {
+        val scale = maxEdge.toFloat() / longest
         Bitmap.createScaledBitmap(
             this,
             (width * scale).roundToInt().coerceAtLeast(1),
@@ -48,7 +52,12 @@ internal fun Bitmap.toJpegBytes(): ByteArray {
         this
     }
     return ByteArrayOutputStream().use { stream ->
-        check(scaled.compress(Bitmap.CompressFormat.JPEG, 90, stream)) { "jpeg encode failed" }
+        var current = quality
+        do {
+            stream.reset()
+            check(scaled.compress(Bitmap.CompressFormat.JPEG, current, stream)) { "jpeg encode failed" }
+            current -= 12
+        } while (stream.size() > targetBytes && current > 38)
         stream.toByteArray()
     }
 }

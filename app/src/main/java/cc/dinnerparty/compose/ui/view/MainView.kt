@@ -75,6 +75,7 @@ import cc.dinnerparty.compose.ui.viewmodel.JourneyReviewViewModel
 import com.google.gson.JsonObject
 import cc.dinnerparty.compose.ui.view.content.FeedbackEvents
 import cc.dinnerparty.compose.ui.view.content.FeedbackUi
+import cc.dinnerparty.compose.ui.view.content.CheckInDialog
 import cc.dinnerparty.compose.ui.view.content.CommentEvents
 import cc.dinnerparty.compose.ui.view.content.CommentUi
 import cc.dinnerparty.compose.ui.view.component.AmapView
@@ -868,7 +869,6 @@ fun MainView(modifier: Modifier = Modifier) {
         val cardPlace = amapPlace ?: selectedPlace
         val cardPlaceId = cardPlace?.id
         val navigateMissing = context.getString(R.string.place_navigate_missing)
-        val checkInLater = context.getString(R.string.place_check_in_later)
         val notReady = context.getString(R.string.place_action_not_ready)
         val composeViewModel: JourneyComposeViewModel = viewModel()
         val shareTitle = context.getString(R.string.place_share_title)
@@ -905,9 +905,9 @@ fun MainView(modifier: Modifier = Modifier) {
             overlay.push(MapOverlay.Feedback)
         }
 
-        // 能不能在这家店写评论：收录了的公开地点（与 web 的 canCommentOn 一致）
-        val canComment = cardPlaceId != null &&
+        val publicPlace = cardPlaceId != null &&
             (cardPlace.moderationStatus == null || cardPlace.moderationStatus == "visible")
+        val canCheckIn = publicPlace && (authState.session?.user?.banFlag ?: 0) == 0
         val commentWriteLabel = context.getString(
             if (cardPlace?.comments.orEmpty().any { it.mine }) {
                 R.string.comment_edit_mine
@@ -965,7 +965,10 @@ fun MainView(modifier: Modifier = Modifier) {
             ),
             panels = PlacePanelActions(
                 onComment = { cardPlace?.let(openComment) },
-                onCheckIn = { toast(checkInLater) },
+                onCheckIn = {
+                    if (canCheckIn) requireLogin { overlay.push(MapOverlay.CheckIn) }
+                    else toast(context.getString(R.string.check_in_unavailable))
+                },
                 onRating = { cardPlaceId?.let(ratingViewModel::open) },
             ),
             menu = PlaceMenuOps(
@@ -1024,7 +1027,7 @@ fun MainView(modifier: Modifier = Modifier) {
                 },
                 comments = cardPlace?.comments.orEmpty(),
                 commentWriteLabel = commentWriteLabel,
-                onWriteComment = if (canComment) {
+                onWriteComment = if (publicPlace) {
                     { cardPlace?.let(openComment) }
                 } else {
                     null
@@ -1285,6 +1288,24 @@ fun MainView(modifier: Modifier = Modifier) {
             LocalLiquidGlass provides liquidGlass,
             LocalMotion provides settingsState.overlayMotion,
         ) {
+            if (overlay.current == MapOverlay.CheckIn) {
+                val session = authState.session
+                if (cardPlaceId != null && canCheckIn && session != null) {
+                    androidx.compose.runtime.key(cardPlaceId, session.token) {
+                        CheckInDialog(
+                            placeId = cardPlaceId,
+                            name = cardPlace.name.orEmpty(),
+                            close = { overlay.popIfTop(MapOverlay.CheckIn) },
+                            onSuccess = {
+                                viewModel.openPlace(cardPlaceId)
+                                if (ratingState.placeId == cardPlaceId) ratingViewModel.open(cardPlaceId)
+                            },
+                        )
+                    }
+                } else {
+                    LaunchedEffect(Unit) { overlay.popIfTop(MapOverlay.CheckIn) }
+                }
+            }
             when (windowSizeClass) {
                 WindowSizeClass.Compact -> MainPhoneUI(
                     overlay = overlay,

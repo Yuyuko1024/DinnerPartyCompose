@@ -36,6 +36,7 @@ data class Place(
     // 以下为联表带出来的展示字段
     @SerializedName("creator_name") val creatorName: String? = null,
     @SerializedName("updated_by_name") val updatedByName: String? = null,
+    @SerializedName("checkin_count") val checkInCount: Int = 0,
     @SerializedName("rating_count") val ratingCount: Int? = null,
     @SerializedName("rating_average") val ratingAverage: Double? = null,
     @SerializedName("moderation_status") val moderationStatus: String? = null,

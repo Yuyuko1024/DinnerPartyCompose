@@ -48,6 +48,7 @@ class AuthDataStore(context: Context) {
                     username = username,
                     adminLevel = preferences[AdminLevelKey],
                     hasAvatar = preferences[HasAvatarKey] ?: false,
+                    banFlag = if (preferences[BannedKey] == true) 1 else 0,
                 ),
                 avatarVersion = preferences[AvatarVersionKey] ?: 0L,
             )
@@ -92,6 +93,7 @@ class AuthDataStore(context: Context) {
             ?.let { this[AdminLevelKey] = it }
             ?: remove(AdminLevelKey)
         this[HasAvatarKey] = user.hasAvatar
+        this[BannedKey] = user.banFlag != 0
         this[AvatarVersionKey] = (this[AvatarVersionKey] ?: 0L) + 1
     }
 
@@ -101,6 +103,7 @@ class AuthDataStore(context: Context) {
         val UsernameKey = stringPreferencesKey("username")
         val AdminLevelKey = stringPreferencesKey("admin_level")
         val HasAvatarKey = booleanPreferencesKey("has_avatar")
+        val BannedKey = booleanPreferencesKey("is_banned")
         val AvatarVersionKey = longPreferencesKey("avatar_version")
     }
 }

@@ -96,7 +96,7 @@ fun CommentContent(
             fontSize = 12.sp,
         )
         Spacer(modifier = Modifier.height(6.dp))
-        CommentField(
+        PlaceTextField(
             value = state.content,
             enabled = !state.busy,
             placeholder = stringResource(R.string.comment_placeholder),
@@ -251,7 +251,7 @@ private fun CommentHeader(
 
 /** 多行评论输入框 */
 @Composable
-private fun CommentField(
+internal fun PlaceTextField(
     value: String,
     enabled: Boolean,
     placeholder: String,

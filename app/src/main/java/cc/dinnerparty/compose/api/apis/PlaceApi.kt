@@ -1,6 +1,12 @@
 package cc.dinnerparty.compose.api.apis
 
+import cc.dinnerparty.compose.api.model.CheckInReceipt
 import cc.dinnerparty.compose.api.model.Place
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import retrofit2.Response
+import retrofit2.http.Multipart
+import retrofit2.http.Part
 import cc.dinnerparty.compose.api.model.PlaceDiaryPage
 import cc.dinnerparty.compose.api.model.PlaceDraft
 import retrofit2.http.Body
@@ -12,6 +18,14 @@ import retrofit2.http.Query
 
 /** 地点接口。 */
 interface PlaceApi {
+
+    @Multipart
+    @POST("places/{id}/check-ins")
+    suspend fun checkIn(
+        @Path("id") placeId: Long,
+        @Part("payload") payload: RequestBody,
+        @Part photos: List<MultipartBody.Part>,
+    ): Response<CheckInReceipt>
 
     /** 视野范围内的地点，附带用户名、评价人数与加权平均分。 */
     @GET("places/nearby")

@@ -187,7 +187,6 @@
     <string name="place_action_not_ready">Not available yet</string>
     <string name="place_rating_menu_mine">Mine: %1$s</string>
     <string name="place_comment_later">Comments are not available yet</string>
-    <string name="place_check_in_later">Check in is not available yet</string>
     <string name="place_share_title">Share place</string>
     <string name="place_navigate_missing">No map app available for navigation</string>
 

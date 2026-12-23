@@ -8,6 +8,7 @@ data class User(
     val username: String? = null,
     @SerializedName("admin_level") val adminLevel: String? = null,
     @SerializedName("has_avatar") val hasAvatar: Boolean = false,
+    @SerializedName("is_banned") val banFlag: Int = 0,
 )
 
 /** admin_level 是 YOUMU、YUYUKO、KOMACHI 这类文本，非空即管理员。 */

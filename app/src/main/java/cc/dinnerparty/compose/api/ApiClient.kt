@@ -46,7 +46,8 @@ object ApiClient {
                     }
                     addInterceptor { chain ->
                         val request = chain.request()
-                        if (request.url.encodedPath.contains("/api/journeys/")) chain.proceed(request)
+                        val path = request.url.encodedPath
+                        if (path.contains("/api/journeys/") || path.endsWith("/check-ins")) chain.proceed(request)
                         else logger.intercept(chain)
                     }
                 }
