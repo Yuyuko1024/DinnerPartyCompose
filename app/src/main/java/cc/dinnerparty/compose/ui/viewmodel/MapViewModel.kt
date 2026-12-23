@@ -129,6 +129,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 卡片上拉后加载第一页相关日记，同一地点只加载一次。 */
     fun loadDiaries(placeId: Long) {
+        if (selectionId != placeId) return
         val feed = _uiState.value.diaries
         if (feed.placeId == placeId && (feed.isLoading || feed.items.isNotEmpty() || feed.errorMessage != null)) return
         requestDiaries(placeId, cursor = null)

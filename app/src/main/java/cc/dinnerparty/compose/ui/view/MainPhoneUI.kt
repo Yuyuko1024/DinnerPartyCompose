@@ -24,6 +24,9 @@ import cc.dinnerparty.compose.ui.view.content.AccountContent
 import cc.dinnerparty.compose.ui.view.content.AccountOps
 import cc.dinnerparty.compose.ui.view.content.FavoritesContent
 import cc.dinnerparty.compose.ui.view.content.FavoritesOps
+import cc.dinnerparty.compose.ui.view.content.JourneyEntryContent
+import cc.dinnerparty.compose.ui.view.content.JourneyEntryOps
+import cc.dinnerparty.compose.ui.view.screen.JourneyReturn
 import cc.dinnerparty.compose.ui.view.content.LoginContent
 import cc.dinnerparty.compose.ui.view.content.phone.MapBottomBar
 import cc.dinnerparty.compose.ui.view.component.MapFloatingActions
@@ -83,6 +86,7 @@ fun MainPhoneUI(
     chipVisible: Boolean = false,
     favorites: FavoritesUiState = FavoritesUiState(),
     favoritesOps: FavoritesOps = FavoritesOps(),
+    journey: JourneyEntryOps = JourneyEntryOps(),
     alongRoute: AlongRouteUiState = AlongRouteUiState(),
     alongRouteOps: AlongRouteOps = AlongRouteOps(),
     onAlongRouteClick: () -> Unit = {},
@@ -137,12 +141,21 @@ fun MainPhoneUI(
                 actions = search.actions,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             )
-            MapBottomBar(
+            if (journey.mapMode.title != null) {
+                JourneyReturn(journey.mapMode)
+            } else MapBottomBar(
                 modifier = Modifier.fillMaxWidth(),
                 user = authState.session?.user,
                 avatarVersion = authState.session?.avatarVersion ?: 0L,
                 onMoreClick = { overlay.show(MapOverlay.Menu) },
-                onFavoritesClick = favoritesOps.onOpen,
+                onJourneyClick = {
+                    if (authState.session == null) {
+                        overlay.show(MapOverlay.Login)
+                    }
+                    else {
+                        overlay.show(MapOverlay.JourneyEntry)
+                    }
+                },
                 onAddClick = onAddClick,
                 adding = addMode,
                 onAlongRouteClick = onAlongRouteClick,
@@ -172,7 +185,7 @@ fun MainPhoneUI(
             ops = cardOps
         )
 
-        // 卡片「更多 → 详情与图片」的二级浮层，与一级卡片同一套 Sheet
+        // 卡片「详情与图片」的二级浮层，与一级卡片同一套 Sheet
         PhoneSheet(
             // 用 contains：在上面再压一层评论/举报时详情仍留在下面，关掉上层就回到底层
             visible = overlay.contains(MapOverlay.PlaceDetails),
@@ -293,6 +306,18 @@ fun MainPhoneUI(
             FavoritesContent(
                 state = favorites,
                 ops = favoritesOps,
+                onClose = overlay::hide,
+            )
+        }
+
+        // 日记入口，写日记与日历两行
+        PhoneSheet(
+            visible = overlay.current == MapOverlay.JourneyEntry,
+            onDismissRequest = overlay::hide,
+            modal = true
+        ) {
+            JourneyEntryContent(
+                ops = journey,
                 onClose = overlay::hide,
             )
         }

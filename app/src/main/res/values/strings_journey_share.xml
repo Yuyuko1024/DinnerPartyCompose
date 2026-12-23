@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_scope">Share only selected moments</string>
+    <string name="share_none">Confirm a visit in the diary before sharing.</string>
+    <string name="share_notes">Include text from selected stops</string>
+    <string name="share_expenses">Include actual expenses</string>
+    <string name="share_photo_notice">Images may include unpublished photos from these stops. Preview before exporting or use a text card.</string>
+    <string name="share_post">Post</string>
+    <string name="share_platform">Platform</string>
+    <string name="share_style">Writing style</string>
+    <string name="share_min">Minimum length</string>
+    <string name="share_max">Maximum length</string>
+    <string name="share_limit">Set a minimum of 30–1000 and a maximum up to 1500, at least as high as the minimum.</string>
+    <string name="share_generate">Generate post and images</string>
+    <string name="share_again">Regenerate with these settings</string>
+    <string name="share_busy">Generating post and images…</string>
+    <string name="share_replace">Regenerating replaces your edited post. Continue?</string>
+    <string name="share_replace_ok">Regenerate</string>
+    <string name="share_blocked">Sharing scope reduced. Regenerate before exporting.</string>
+    <string name="share_old">The diary has changed. Regenerate before exporting.</string>
+    <string name="share_stale">Settings changed. The current post and images use the previous settings.</string>
+    <string name="share_edit">Post (editable)</string>
+    <string name="share_ai">AI generated</string>
+    <string name="share_label">(Written with AI assistance)</string>
+    <string name="share_count">%1$d characters · target %2$d–%3$d.</string>
+    <string name="share_outside">Outside target length. Edit the post as needed.</string>
+    <string name="share_claims">Check these details before sharing. The selected stops do not confirm them.</string>
+    <string name="share_remove_claims">Remove these sentences</string>
+    <string name="share_images">Images</string>
+    <string name="share_template">Template</string>
+    <string name="share_palette">Cover style</string>
+    <string name="share_auto">Auto (%1$s)</string>
+    <string name="share_fallback">No photos available. Using a text card.</string>
+    <string name="share_caption">Short introduction</string>
+    <string name="share_phrase">Short impression</string>
+    <string name="share_cover_photo">Cover photo</string>
+    <string name="share_main">Main photo</string>
+    <string name="share_photo">Photo %1$d</string>
+    <string name="share_focus">Crop position</string>
+    <string name="share_route">Include route overview</string>
+    <string name="share_basemap">Use AMap basemap</string>
+    <string name="share_no_map">AMap unavailable. Using a route diagram.</string>
+    <string name="share_map_fallback">Map request failed. Showing a route diagram.</string>
+    <string name="share_diagram">Visit order diagram</string>
+    <string name="share_render">Rendering images…</string>
+    <string name="share_failed">Could not render images. Retry.</string>
+    <string name="share_cut">The title or caption was shortened to fit.</string>
+    <string name="share_continued">%1$s (continued)</string>
+    <string name="share_pages">%1$d images</string>
+    <string name="share_cover">Cover</string>
+    <string name="share_collage">Collage</string>
+    <string name="share_text_card">Text card</string>
+    <string name="share_overview">Route overview</string>
+    <string name="share_meta">%1$s · %2$d stops</string>
+    <string name="share_up">Move up</string>
+    <string name="share_down">Move down</string>
+    <string name="share_remove">Remove page</string>
+    <string name="share_restore">Restore %1$s</string>
+    <string name="share_deliver">Preview and export</string>
+    <string name="share_preview">Preview the post and images</string>
+    <string name="share_all">Preview all</string>
+    <string name="share_copy">Copy the text</string>
+    <string name="share_copy_post">Copy post</string>
+    <string name="share_copied">Post copied</string>
+    <string name="share_export">Save images or open the share menu</string>
+    <string name="share_save">Save all images (%1$d)</string>
+    <string name="share_system">Share via…</string>
+    <string name="share_publish">Choose your images and paste the text in the target app to publish.</string>
+    <string name="share_save_text">Save text</string>
+    <string name="share_saved">Saved %1$d images</string>
+    <string name="share_text_saved">Post saved</string>
+    <string name="share_file">Diary post.txt</string>
+    <string name="share_error">Could not finish this action. Please try again.</string>
+    <string name="share_photo_error">Some photos could not load. Retry or select other photos.</string>
+    <string name="share_local_error">Could not restore the local share draft. Regenerate to continue.</string>
+    <string-array name="share_platforms">
+        <item>Xiaohongshu</item>
+        <item>Moments</item>
+        <item>Journal</item>
+        <item>Diary</item>
+    </string-array>
+    <string-array name="share_styles">
+        <item>Natural</item>
+        <item>Lively</item>
+        <item>Concise</item>
+        <item>Literary</item>
+    </string-array>
+    <string-array name="share_templates">
+        <item>Auto</item>
+        <item>Single stop</item>
+        <item>Multiple stops</item>
+        <item>Collage</item>
+        <item>Text card</item>
+    </string-array>
+    <string-array name="share_palettes">
+        <item>Site</item>
+        <item>Cream</item>
+        <item>Mint</item>
+        <item>Night</item>
+    </string-array>
+</resources>

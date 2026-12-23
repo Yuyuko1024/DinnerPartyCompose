@@ -25,6 +25,7 @@ class AccountOps(
     val onSettings: () -> Unit = {},
     val onProfile: () -> Unit = {},
     val onMyPlaces: () -> Unit = {},
+    val onFavorites: () -> Unit = {},
 )
 
 /** 已登录的住民菜单 */
@@ -64,6 +65,11 @@ fun AccountContent(
                 )
             }
         }
+        Item(
+            text = stringResource(R.string.account_favorites),
+            arrowType = ItemArrowType.None,
+            onClick = ops.onFavorites,
+        )
         Item(
             text = stringResource(R.string.account_my_places),
             arrowType = ItemArrowType.None,

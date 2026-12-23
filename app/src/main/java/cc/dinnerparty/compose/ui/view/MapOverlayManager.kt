@@ -36,6 +36,9 @@ enum class MapOverlay {
     /** 收藏夹 */
     Favorites,
 
+    /** 日记入口，写日记与日历同面板 */
+    JourneyEntry,
+
     /** 更多菜单 */
     Menu,
 

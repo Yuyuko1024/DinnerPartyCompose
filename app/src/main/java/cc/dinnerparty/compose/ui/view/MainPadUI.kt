@@ -45,6 +45,9 @@ import cc.dinnerparty.compose.ui.view.content.AccountOps
 import cc.dinnerparty.compose.ui.view.component.CircleIconButton
 import cc.dinnerparty.compose.ui.view.content.FavoritesContent
 import cc.dinnerparty.compose.ui.view.content.FavoritesOps
+import cc.dinnerparty.compose.ui.view.content.JourneyEntryContent
+import cc.dinnerparty.compose.ui.view.content.JourneyEntryOps
+import cc.dinnerparty.compose.ui.view.screen.JourneyReturn
 import cc.dinnerparty.compose.ui.view.content.LoginContent
 import cc.dinnerparty.compose.ui.view.component.MapFloatingActions
 import cc.dinnerparty.compose.ui.view.content.pad.MapMenuPanel
@@ -125,6 +128,7 @@ fun MainPadUI(
     chipVisible: Boolean = false,
     favorites: FavoritesUiState = FavoritesUiState(),
     favoritesOps: FavoritesOps = FavoritesOps(),
+    journey: JourneyEntryOps = JourneyEntryOps(),
     alongRoute: AlongRouteUiState = AlongRouteUiState(),
     alongRouteOps: AlongRouteOps = AlongRouteOps(),
     onAlongRouteClick: () -> Unit = {},
@@ -150,6 +154,7 @@ fun MainPadUI(
     )
 
     Box(modifier = modifier.fillMaxSize()) {
+        JourneyReturn(journey.mapMode, Modifier.align(Alignment.BottomCenter).widthIn(max = 460.dp))
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -300,6 +305,18 @@ fun MainPadUI(
                 FavoritesContent(
                     state = favorites,
                     ops = favoritesOps,
+                    onClose = overlay::hide,
+                )
+            }
+
+            PadPanel(
+                visible = overlay.current == MapOverlay.JourneyEntry,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = FloatingActionTopPadding)
+            ) {
+                JourneyEntryContent(
+                    ops = journey,
                     onClose = overlay::hide,
                 )
             }

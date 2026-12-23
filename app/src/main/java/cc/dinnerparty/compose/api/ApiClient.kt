@@ -30,14 +30,25 @@ object ApiClient {
             .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .addInterceptor(RequestIdInterceptor())
             .addInterceptor(AuthInterceptor())
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val path = request.url.encodedPath
+                if (request.method == "POST" && path.contains("/api/journeys/") && path.endsWith("/share")) {
+                    chain.withReadTimeout(135, TimeUnit.SECONDS).proceed(request)
+                } else chain.proceed(request)
+            }
             .apply {
                 // 仅 debug 打印请求与响应体
                 if (BuildConfig.DEBUG) {
-                    addInterceptor(
-                        HttpLoggingInterceptor().apply {
-                            level = HttpLoggingInterceptor.Level.BODY
-                        }
-                    )
+                    val logger = HttpLoggingInterceptor().apply {
+                        redactHeader("Authorization")
+                        level = HttpLoggingInterceptor.Level.BODY
+                    }
+                    addInterceptor { chain ->
+                        val request = chain.request()
+                        if (request.url.encodedPath.contains("/api/journeys/")) chain.proceed(request)
+                        else logger.intercept(chain)
+                    }
                 }
             }
             .build()

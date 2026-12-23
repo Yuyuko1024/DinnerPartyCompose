@@ -127,7 +127,6 @@
     <string name="place_details_no_images">暂无相关图片</string>
     <string name="place_details_image_preview">图片大图预览</string>
     <string name="place_details_close_preview">关闭大图</string>
-    <string name="place_details_journey_later">日记模块尚未接入</string>
     <string name="place_details_expand">展开详情</string>
     <string name="place_details_description">描述</string>
     <string name="place_details_date_none">未设日期</string>

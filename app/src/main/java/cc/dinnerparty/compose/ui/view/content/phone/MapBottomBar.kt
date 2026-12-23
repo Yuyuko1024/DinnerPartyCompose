@@ -49,7 +49,7 @@ private val BarShape = RoundedCornerShape(percent = 50)
 private val BarInnerGap = 4.dp
 
 /**
- * 地图页底部操作栏，含更多 / 收藏 / 添加 / 顺路吃 / 账号五个条目，其中「添加」恒用主色。
+ * 地图页底部操作栏，含更多 / 日记 / 添加 / 顺路吃 / 账号五个条目，其中「添加」恒用主色。
  *
  * @param user 已登录的住民，null 表示未登录。
  */
@@ -59,7 +59,7 @@ fun MapBottomBar(
     user: User? = null,
     avatarVersion: Long = 0L,
     onMoreClick: () -> Unit = {},
-    onFavoritesClick: () -> Unit = {},
+    onJourneyClick: () -> Unit = {},
     onAddClick: () -> Unit = {},
     onAlongRouteClick: () -> Unit = {},
     onAccountClick: () -> Unit = {},
@@ -67,7 +67,7 @@ fun MapBottomBar(
 ) {
     val actions = phoneMapActions(
         onMoreClick = onMoreClick,
-        onFavoritesClick = onFavoritesClick,
+        onJourneyClick = onJourneyClick,
         onAddClick = onAddClick,
         onAlongRouteClick = onAlongRouteClick,
         adding = adding,

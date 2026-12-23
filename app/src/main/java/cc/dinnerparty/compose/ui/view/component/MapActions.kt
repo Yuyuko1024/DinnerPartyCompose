@@ -3,6 +3,7 @@ package cc.dinnerparty.compose.ui.view.component
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -26,7 +27,7 @@ internal class MapAction(
 @Composable
 internal fun phoneMapActions(
     onMoreClick: () -> Unit,
-    onFavoritesClick: () -> Unit,
+    onJourneyClick: () -> Unit,
     onAddClick: () -> Unit,
     onAlongRouteClick: () -> Unit,
     adding: Boolean = false,
@@ -37,9 +38,9 @@ internal fun phoneMapActions(
         onClick = onMoreClick
     ),
     MapAction(
-        iconRes = R.drawable.ic_heart_outline,
-        label = stringResource(R.string.action_favorites),
-        onClick = onFavoritesClick
+        imageVector = Icons.Outlined.EditNote,
+        label = stringResource(R.string.action_journey),
+        onClick = onJourneyClick
     ),
     MapAction(
         imageVector = if (adding) Icons.Outlined.Close else Icons.Outlined.AddCircleOutline,

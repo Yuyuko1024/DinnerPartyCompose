@@ -4,4 +4,5 @@
     <cache-path
         name="avatar"
         path="avatar/" />
+    <cache-path name="diary" path="diary-export/" />
 </paths>

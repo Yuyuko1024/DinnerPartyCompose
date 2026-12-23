@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -45,6 +46,8 @@ import cc.dinnerparty.compose.api.model.Place
 import cc.dinnerparty.compose.api.model.PlaceDiary
 import cc.dinnerparty.compose.api.model.PlaceDiaryAuthor
 import cc.dinnerparty.compose.ui.theme.dinnerPartySemanticColors
+import cc.dinnerparty.compose.ui.view.screen.JourneyTextAction
+import cc.dinnerparty.compose.ui.view.screen.journeyImage
 import cc.dinnerparty.compose.ui.viewmodel.PlaceDiaryFeed
 import cc.dinnerparty.compose.utils.ImageUrls
 import coil3.compose.AsyncImage
@@ -53,23 +56,12 @@ import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import java.time.LocalDate
 
-/**
- * 地点卡片上拉后的详情区，顺序与 web 的 `PlaceCardDetails` 一致：
- * 地址 → 相关日记 → 菜品 → 菜单 → 打卡照片 → 都没有时给一句提示。
- *
- * 「查看完整日记」「记录这家店」依赖日记模块，暂时只提示未接入。
- */
 @Composable
 internal fun PlaceCardDetails(place: Place, ops: PlaceCardOps) {
     val details = ops.details
     val placeId = place.id
     val mutedColor = SaltTheme.colors.subText
     var preview by remember(place.id) { mutableStateOf<String?>(null) }
-
-    // 展开后才首次请求相关日记，换地点时状态会被重置
-    LaunchedEffect(placeId) {
-        if (placeId != null) details.onLoadDiaries(placeId)
-    }
 
     val exterior = remember(place.exteriorImages) { cleanImages(place.exteriorImages) }
     val menu = remember(place.menuImages) { cleanImages(place.menuImages) }
@@ -87,7 +79,7 @@ internal fun PlaceCardDetails(place: Place, ops: PlaceCardOps) {
 
         PlaceCardAddress(place.address)
 
-        PlaceDiarySection(feed = details.diaries, ops = details)
+        PlaceDiarySection(placeId, details)
 
         PlaceImageGroup(
             title = stringResource(R.string.place_details_exterior_images),
@@ -123,7 +115,12 @@ internal fun PlaceCardDetails(place: Place, ops: PlaceCardOps) {
 
 /** 相关日记：标题带篇数，失败给提示与重试，没有就给「记录这家店」入口。 */
 @Composable
-internal fun PlaceDiarySection(feed: PlaceDiaryFeed, ops: PlaceDetailsOps) {
+internal fun PlaceDiarySection(placeId: Long?, ops: PlaceDetailsOps) {
+    if (placeId == null) return
+    LaunchedEffect(placeId, ops.diaries.placeId) {
+        if (placeId != ops.diaries.placeId) ops.onLoadDiaries(placeId)
+    }
+    val feed = ops.diaries.takeIf { it.placeId == placeId } ?: PlaceDiaryFeed(isLoading = true)
     val mutedColor = SaltTheme.colors.subText
     val showCount = feed.total > 0 && feed.items.isNotEmpty()
 
@@ -144,20 +141,14 @@ internal fun PlaceDiarySection(feed: PlaceDiaryFeed, ops: PlaceDetailsOps) {
             Spacer(modifier = Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = feed.errorMessage ?: stringResource(R.string.place_details_diaries_failed),
+                    text = feed.errorMessage.ifBlank { stringResource(R.string.place_details_diaries_failed) },
                     modifier = Modifier.weight(1f),
                     color = dinnerPartySemanticColors().danger,
                     fontSize = 12.sp,
                     lineHeight = 18.sp
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.place_details_diaries_retry),
-                    modifier = Modifier.clickable(onClick = ops.onRetryDiaries),
-                    color = SaltTheme.colors.highlight,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                JourneyTextAction(stringResource(R.string.place_details_diaries_retry), onClick = ops.onRetryDiaries)
             }
         }
 
@@ -175,17 +166,12 @@ internal fun PlaceDiarySection(feed: PlaceDiaryFeed, ops: PlaceDetailsOps) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.place_details_diaries_empty),
+                    modifier = Modifier.weight(1f, fill = false),
                     color = mutedColor,
-                    fontSize = 12.sp
+                    fontSize = 13.sp
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = stringResource(R.string.place_details_diaries_record),
-                    modifier = Modifier.clickable { ops.onRecordDiary() },
-                    color = SaltTheme.colors.highlight,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                JourneyTextAction(stringResource(R.string.place_details_diaries_record), onClick = ops.onRecordDiary)
             }
         }
 
@@ -212,7 +198,7 @@ internal fun PlaceDiarySection(feed: PlaceDiaryFeed, ops: PlaceDetailsOps) {
 @Composable
 private fun PlaceDiaryCard(diary: PlaceDiary, ops: PlaceDetailsOps) {
     val shape = SaltTheme.shapes.small
-    val mutedColor = SaltTheme.colors.subText
+    val openLabel = stringResource(R.string.place_details_diaries_view_full)
 
     Spacer(modifier = Modifier.height(8.dp))
     Column(
@@ -220,48 +206,10 @@ private fun PlaceDiaryCard(diary: PlaceDiary, ops: PlaceDetailsOps) {
             .fillMaxWidth()
             .border(1.dp, SaltTheme.colors.stroke, shape)
             .clip(shape)
-            .padding(10.dp)
+            .clickable(enabled = diary.publicId.isNotBlank(), onClickLabel = openLabel) { ops.onOpenDiary(diary) }
+            .padding(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // 默认头像垫底，有地址再叠一层，加载失败时自然露出默认头像
-            Box(
-                modifier = Modifier
-                    .size(DiaryAvatarSize)
-                    .clip(CircleShape)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.default_avatar),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-                val avatar = avatarModel(diary.author)
-                if (avatar != null) {
-                    AsyncImage(
-                        model = avatar,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = diary.author?.username.orEmpty(),
-                modifier = Modifier.weight(1f, fill = false),
-                color = mutedColor,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = diaryDateText(diary),
-                color = mutedColor,
-                fontSize = 12.sp,
-                maxLines = 1
-            )
-        }
+        DiaryAuthor(diary.author, diaryDateText(diary))
 
         val title = diary.title.orEmpty().trim()
         if (title.isNotEmpty()) {
@@ -297,14 +245,12 @@ private fun PlaceDiaryCard(diary: PlaceDiary, ops: PlaceDetailsOps) {
             Spacer(modifier = Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 diary.mediaIds.take(DiaryPhotoLimit).forEach { id ->
-                    val url = ImageUrls.publicDiaryMediaUrl(diary.publicId, id)
                     AsyncImage(
-                        model = url,
+                        model = journeyImage(id, diary.publicId),
                         contentDescription = null,
                         modifier = Modifier
                             .size(DiaryPhotoSize)
-                            .clip(SaltTheme.shapes.small)
-                            .clickable { ops.onOpenDiary(diary) },
+                            .clip(SaltTheme.shapes.small),
                         contentScale = ContentScale.Crop
                     )
                 }
@@ -313,11 +259,54 @@ private fun PlaceDiaryCard(diary: PlaceDiary, ops: PlaceDetailsOps) {
 
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = stringResource(R.string.place_details_diaries_view_full),
-            modifier = Modifier.clickable { ops.onOpenDiary(diary) },
+            text = openLabel,
             color = SaltTheme.colors.highlight,
-            fontSize = 12.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+internal fun DiaryAuthor(author: PlaceDiaryAuthor?, date: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // 默认头像垫底，有地址再叠一层，加载失败时自然露出默认头像
+        Box(
+            modifier = Modifier
+                .size(DiaryAvatarSize)
+                .clip(CircleShape)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.default_avatar),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            val avatar = avatarModel(author)
+            if (avatar != null) {
+                AsyncImage(
+                    model = avatar,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = author?.username.orEmpty(),
+            modifier = Modifier.weight(1f, fill = false),
+            color = SaltTheme.colors.subText,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = date,
+            color = SaltTheme.colors.subText,
+            fontSize = 12.sp,
+            maxLines = 1
         )
     }
 }
@@ -407,7 +396,8 @@ private fun PlaceOutlineButton(label: String, enabled: Boolean, onClick: () -> U
             .fillMaxWidth()
             .clip(shape)
             .border(1.dp, SaltTheme.colors.stroke, shape)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {

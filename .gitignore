@@ -17,3 +17,4 @@
 docs/
 local.properties
 /DEVELOPMENT_PLAN.md
+.tmp/

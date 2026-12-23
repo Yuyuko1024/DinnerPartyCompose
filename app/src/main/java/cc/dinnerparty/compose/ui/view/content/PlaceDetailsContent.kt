@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,11 +63,6 @@ internal fun PlaceDetailsContent(
     val semanticColors = dinnerPartySemanticColors()
     val mutedColor = SaltTheme.colors.subText
     var preview by remember(place.id) { mutableStateOf<String?>(null) }
-
-    // 进到这一层就拉一次相关日记，换地点会被重置
-    LaunchedEffect(placeId) {
-        if (placeId != null) details.onLoadDiaries(placeId)
-    }
 
     val description = remember(place.description) {
         place.description.orEmpty().replace(DetailsWhitespace, " ").trim()
@@ -145,7 +139,7 @@ internal fun PlaceDetailsContent(
 
         PlaceCardAddress(place.address)
 
-        PlaceDiarySection(feed = details.diaries, ops = details)
+        PlaceDiarySection(placeId, details)
 
         PlaceImageGroup(
             title = stringResource(R.string.place_details_exterior_images),

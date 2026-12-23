@@ -28,4 +28,15 @@ object AppRoutes {
 
     /** 修改通行密码 */
     const val Password = "password"
+
+    const val JourneyDetail = "journey_detail"
+    const val JourneyShare = "journey_share"
+    const val JourneyPublic = "journey_public"
+    const val JourneyCalendar = "journey_calendar"
+    const val JourneyDrafts = "journey_drafts"
+    const val JourneyGeneration = "journey_generation"
+    const val JourneyCompose = "journey_compose"
+
+    /** 确认日记 撰写页手动写或存草稿后进入 */
+    const val JourneyReview = "journey_review"
 }

@@ -90,8 +90,8 @@ internal class EndpointIcons(val start: BitmapDescriptor, val end: BitmapDescrip
 internal class EndpointIconSpec(val label: String, val fill: Int, val text: Int)
 
 /** 画一张圆形带文字的标记图 */
-internal fun endpointIcon(density: Float, spec: EndpointIconSpec): BitmapDescriptor {
-    val size = (EndpointIconSize * density).roundToInt()
+internal fun endpointIcon(density: Float, spec: EndpointIconSpec, diameter: Float = EndpointIconSize): BitmapDescriptor {
+    val size = (diameter * density).roundToInt()
     val center = size / 2f
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)

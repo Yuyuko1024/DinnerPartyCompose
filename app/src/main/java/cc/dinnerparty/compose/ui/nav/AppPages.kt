@@ -2,6 +2,9 @@ package cc.dinnerparty.compose.ui.nav
 
 import cc.dinnerparty.compose.ui.view.screen.AvatarPageOps
 import cc.dinnerparty.compose.ui.view.screen.AvatarPageUi
+import cc.dinnerparty.compose.ui.view.screen.JourneyCalendarActions
+import cc.dinnerparty.compose.ui.view.screen.JourneyComposeUi
+import cc.dinnerparty.compose.ui.view.screen.JourneyReviewUi
 import cc.dinnerparty.compose.ui.view.screen.MapSettingsPageOps
 import cc.dinnerparty.compose.ui.view.screen.MapSettingsPageUi
 import cc.dinnerparty.compose.ui.view.screen.PasswordPageOps
@@ -23,10 +26,14 @@ class AppPageData(
     val avatar: AvatarPageUi = AvatarPageUi(),
     val username: UsernamePageUi = UsernamePageUi(),
     val profile: ProfilePageUi = ProfilePageUi(),
+    val calendar: JourneyCalendarActions = JourneyCalendarActions(),
+    val journeyCompose: JourneyComposeUi = JourneyComposeUi(),
+    val journeyReview: JourneyReviewUi = JourneyReviewUi(),
 )
 
 /** 全屏页面所需的操作 */
 class AppPageOps(
+    val onShowPlace: (Long) -> Unit = {},
     val settings: SettingsPageOps = SettingsPageOps(),
     val theme: ThemePageOps = ThemePageOps(),
     val skin: SkinPageOps = SkinPageOps(),

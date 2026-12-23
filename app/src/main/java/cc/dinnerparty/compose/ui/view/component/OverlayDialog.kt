@@ -1,5 +1,6 @@
 package cc.dinnerparty.compose.ui.view.component
 
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animate
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -43,10 +46,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import cc.dinnerparty.compose.ui.adaptive.LocalIsTablet
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.dialog.DialogDefaults
@@ -98,14 +103,22 @@ fun OverlayDialog(
             decorFitsSystemWindows = false
         )
     ) {
-        if (LocalIsTablet.current) {
-            CenterDialog(modifier = modifier, onDismissRequest = onDismissRequest, content = content)
-        } else {
-            BottomDialog(
-                modifier = modifier,
-                onDismissRequest = onDismissRequest,
-                content = content
-            )
+        val view = LocalView.current
+        SideEffect {
+            /* 独立窗口不继承 Activity 的 adjustResize 输入框会被键盘挡住 这里补上 */
+            val dialogWindow = (view.parent as? DialogWindowProvider)?.window
+            dialogWindow?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        Box(modifier = Modifier.fillMaxSize().imePadding()) {
+            if (LocalIsTablet.current) {
+                CenterDialog(modifier = modifier, onDismissRequest = onDismissRequest, content = content)
+            } else {
+                BottomDialog(
+                    modifier = modifier,
+                    onDismissRequest = onDismissRequest,
+                    content = content
+                )
+            }
         }
     }
 }

@@ -12,11 +12,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import cc.dinnerparty.compose.ui.view.screen.JourneyPublicPage
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import cc.dinnerparty.compose.ui.view.component.LocalMotion
 import cc.dinnerparty.compose.ui.view.screen.AvatarPage
+import cc.dinnerparty.compose.ui.view.screen.JourneyCalendarPage
+import cc.dinnerparty.compose.ui.view.screen.JourneyDraftsPage
+import cc.dinnerparty.compose.ui.view.screen.JourneyDetailPage
+import cc.dinnerparty.compose.ui.view.screen.JourneySharePage
+import cc.dinnerparty.compose.ui.view.screen.JourneyGenerationPage
+import cc.dinnerparty.compose.ui.view.screen.JourneyComposePage
+import cc.dinnerparty.compose.ui.view.screen.JourneyReviewPage
 import cc.dinnerparty.compose.ui.view.screen.MapSettingsPage
 import cc.dinnerparty.compose.ui.view.screen.PasswordPage
 import cc.dinnerparty.compose.ui.view.screen.ProfilePage
@@ -125,6 +136,85 @@ fun AppNavHost(
         composable(route = AppRoutes.Profile) {
             BackHandler { pop() }
             ProfilePage(ui = data.profile, ops = ops.profile)
+        }
+
+        composable(
+            route = "${AppRoutes.JourneyPublic}/{publicId}?stop={stopId}",
+            arguments = listOf(navArgument("stopId") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }),
+        ) { entry ->
+            JourneyPublicPage(
+                publicId = requireNotNull(entry.arguments?.getString("publicId")),
+                stopId = entry.arguments?.getString("stopId"),
+                onBack = pop,
+                onPlace = ops.onShowPlace,
+            )
+        }
+
+        composable(route = AppRoutes.JourneyCalendar) {
+            JourneyCalendarPage(
+                onBack = pop,
+                actions = data.calendar,
+            )
+        }
+
+        composable(route = "${AppRoutes.JourneyDetail}/{entryId}") { entry ->
+            JourneyDetailPage(
+                entryId = requireNotNull(entry.arguments?.getString("entryId")),
+                onBack = pop,
+                actions = data.calendar,
+            )
+        }
+
+        composable(route = "${AppRoutes.JourneyShare}/{entryId}") { entry ->
+            JourneySharePage(
+                entryId = requireNotNull(entry.arguments?.getString("entryId")),
+                userId = data.calendar.userId,
+                onBack = pop,
+            )
+        }
+
+        composable(route = AppRoutes.JourneyDrafts) {
+            JourneyDraftsPage(onBack = pop, actions = data.calendar)
+        }
+
+        composable(route = "${AppRoutes.JourneyGeneration}/{jobId}") { entry ->
+            JourneyGenerationPage(
+                jobId = requireNotNull(entry.arguments?.getString("jobId")),
+                onBack = {
+                    nav.popBackStack()
+                    nav.navigate(AppRoutes.JourneyDrafts) { launchSingleTop = true }
+                },
+                onReady = data.calendar.onGenerated,
+            )
+        }
+
+        composable(route = AppRoutes.JourneyCompose) {
+            // 页面内部自带返回确认 这里不再包 BackHandler
+            JourneyComposePage(
+                state = data.journeyCompose.state,
+                events = data.journeyCompose.events,
+            )
+        }
+
+        composable(route = AppRoutes.JourneyReview) {
+            val ready = data.journeyReview.state.ready
+            LifecycleResumeEffect(ready) {
+                if (!ready) {
+                    nav.navigate(AppRoutes.JourneyDrafts) {
+                        popUpTo(AppRoutes.JourneyReview) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+                onPauseOrDispose {}
+            }
+            JourneyReviewPage(
+                state = data.journeyReview.state,
+                events = data.journeyReview.events,
+            )
         }
     }
 }

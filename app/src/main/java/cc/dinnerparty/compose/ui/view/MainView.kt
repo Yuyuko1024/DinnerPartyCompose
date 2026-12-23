@@ -2,6 +2,7 @@ package cc.dinnerparty.compose.ui.view
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,8 @@ import androidx.navigation.compose.rememberNavController
 import cc.dinnerparty.compose.R
 import cc.dinnerparty.compose.api.model.AdminPermission
 import cc.dinnerparty.compose.api.model.Place
+import cc.dinnerparty.compose.api.model.JourneyCenter
+import cc.dinnerparty.compose.api.model.JourneyCenterSources
 import cc.dinnerparty.compose.api.model.hasPermission
 import cc.dinnerparty.compose.data.cluster.ClusterClick
 import cc.dinnerparty.compose.data.cluster.MapClusterNode
@@ -58,6 +61,18 @@ import cc.dinnerparty.compose.ui.view.screen.UsernamePageUi
 import cc.dinnerparty.compose.ui.view.content.AccountOps
 import cc.dinnerparty.compose.ui.view.content.AlongRouteOps
 import cc.dinnerparty.compose.ui.view.content.FavoritesOps
+import cc.dinnerparty.compose.ui.view.content.JourneyEntryOps
+import cc.dinnerparty.compose.ui.view.screen.JourneyCalendarActions
+import cc.dinnerparty.compose.ui.view.screen.JourneyMapMode
+import cc.dinnerparty.compose.ui.view.screen.JourneyMapLayer
+import cc.dinnerparty.compose.ui.view.screen.JourneyComposeEvents
+import cc.dinnerparty.compose.ui.view.screen.JourneyComposeUi
+import cc.dinnerparty.compose.ui.view.screen.JourneyReviewEvents
+import cc.dinnerparty.compose.ui.view.screen.JourneyReviewUi
+import cc.dinnerparty.compose.ui.viewmodel.JourneyComposeViewModel
+import cc.dinnerparty.compose.ui.viewmodel.JourneyReviewSeed
+import cc.dinnerparty.compose.ui.viewmodel.JourneyReviewViewModel
+import com.google.gson.JsonObject
 import cc.dinnerparty.compose.ui.view.content.FeedbackEvents
 import cc.dinnerparty.compose.ui.view.content.FeedbackUi
 import cc.dinnerparty.compose.ui.view.content.CommentEvents
@@ -177,6 +192,25 @@ fun MainView(modifier: Modifier = Modifier) {
 
     // 当前显示的浮层
     val overlay = rememberMapOverlayManager()
+
+    val journeyMap = remember {
+        JourneyMapMode(
+            openPlace = { id ->
+                amapPlace = null
+                searchPoi = null
+                focusPlaceId = id
+                viewModel.openPlace(id)
+                overlay.show(MapOverlay.Place)
+            },
+            leave = {
+                overlay.hide()
+                amapPlace = null
+                searchPoi = null
+                focusPlaceId = null
+                viewModel.clearSelection()
+            },
+        )
+    }
 
     // 全屏页面导航
     val nav = rememberNavController()
@@ -365,6 +399,7 @@ fun MainView(modifier: Modifier = Modifier) {
     // 全屏页面的操作
     val pageOps = remember {
         AppPageOps(
+            onShowPlace = openPlace,
             settings = SettingsPageOps(
                 onBack = { nav.popBackStack() },
                 onAvatar = { nav.navigate(AppRoutes.Avatar) { launchSingleTop = true } },
@@ -827,13 +862,15 @@ fun MainView(modifier: Modifier = Modifier) {
             }
         )
 
+        amap?.let { JourneyMapLayer(it, journeyMap.points) }
+
         // 卡片上的操作，外部地点走新增，站内地点按权限走修改
         val cardPlace = amapPlace ?: selectedPlace
         val cardPlaceId = cardPlace?.id
         val navigateMissing = context.getString(R.string.place_navigate_missing)
         val checkInLater = context.getString(R.string.place_check_in_later)
         val notReady = context.getString(R.string.place_action_not_ready)
-        val journeyLater = context.getString(R.string.place_details_journey_later)
+        val composeViewModel: JourneyComposeViewModel = viewModel()
         val shareTitle = context.getString(R.string.place_share_title)
 
         // 分享出去带地点名与站内链接
@@ -870,7 +907,7 @@ fun MainView(modifier: Modifier = Modifier) {
 
         // 能不能在这家店写评论：收录了的公开地点（与 web 的 canCommentOn 一致）
         val canComment = cardPlaceId != null &&
-            (cardPlace?.moderationStatus == null || cardPlace.moderationStatus == "visible")
+            (cardPlace.moderationStatus == null || cardPlace.moderationStatus == "visible")
         val commentWriteLabel = context.getString(
             if (cardPlace?.comments.orEmpty().any { it.mine }) {
                 R.string.comment_edit_mine
@@ -962,8 +999,29 @@ fun MainView(modifier: Modifier = Modifier) {
                 onLoadDiaries = viewModel::loadDiaries,
                 onLoadMoreDiaries = viewModel::loadMoreDiaries,
                 onRetryDiaries = viewModel::retryDiaries,
-                onOpenDiary = { toast(journeyLater) },
-                onRecordDiary = { toast(journeyLater) },
+                onOpenDiary = { diary ->
+                    val stop = diary.stops.firstOrNull()?.stopId?.takeIf { it.isNotBlank() }
+                    val query = stop?.let { "?stop=${Uri.encode(it)}" }.orEmpty()
+                    nav.navigate("${AppRoutes.JourneyPublic}/${Uri.encode(diary.publicId)}$query") {
+                        launchSingleTop = true
+                    }
+                },
+                onRecordDiary = {
+                    requireLogin {
+                        composeViewModel.reset()
+                        if (cardPlace?.latitude != null && cardPlace.longitude != null) {
+                            composeViewModel.setCenter(
+                                JourneyCenter(
+                                    name = cardPlace.name.orEmpty(),
+                                    lng = cardPlace.longitude,
+                                    lat = cardPlace.latitude,
+                                    source = JourneyCenterSources.Place,
+                                )
+                            )
+                        }
+                        nav.navigate(AppRoutes.JourneyCompose) { launchSingleTop = true }
+                    }
+                },
                 comments = cardPlace?.comments.orEmpty(),
                 commentWriteLabel = commentWriteLabel,
                 onWriteComment = if (canComment) {
@@ -1051,6 +1109,151 @@ fun MainView(modifier: Modifier = Modifier) {
             onRetry = favoritesViewModel::retry,
         )
 
+        // 确认日记：站点核对、自动存草稿与公开预览
+        val reviewViewModel: JourneyReviewViewModel = viewModel()
+        val reviewState by reviewViewModel.uiState.collectAsStateWithLifecycle()
+        val composeState by composeViewModel.uiState.collectAsStateWithLifecycle()
+        val journeyComposeUi = JourneyComposeUi(
+            state = composeState,
+            events = JourneyComposeEvents(
+                onBack = {
+                    composeViewModel.reset()
+                    nav.popBackStack()
+                },
+                onSaveDraft = { composeViewModel.save() },
+                onSavedShown = composeViewModel::consumeSaved,
+                onDraftSaved = {
+                    composeViewModel.reset()
+                    nav.popBackStack()
+                },
+                onText = composeViewModel::setText,
+                onAddImage = composeViewModel::addImage,
+                onMoveImage = composeViewModel::moveImage,
+                onRetryImage = composeViewModel::retryImage,
+                onRemoveImage = composeViewModel::removeImage,
+                onCenter = composeViewModel::setCenter,
+                onDates = { start, end, multiDay ->
+                    composeViewModel.setMultiDay(multiDay)
+                    composeViewModel.setStartDate(start)
+                    composeViewModel.setEndDate(end)
+                },
+                onGenerate = composeViewModel::generate,
+                onDismissTextOnly = composeViewModel::dismissTextOnly,
+                onGenerated = { job ->
+                    composeViewModel.reset()
+                    nav.navigate("${AppRoutes.JourneyGeneration}/$job") {
+                        popUpTo(AppRoutes.JourneyCompose) { inclusive = true }
+                    }
+                },
+                onLatest = composeViewModel::restore,
+                onDrafts = {
+                    composeViewModel.reset()
+                    nav.navigate(AppRoutes.JourneyDrafts) {
+                        popUpTo(AppRoutes.JourneyCompose) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onManual = {
+                    val compose = composeViewModel.uiState.value
+                    composeViewModel.save { draftId, revision ->
+                        reviewViewModel.reset()
+                        reviewViewModel.start(
+                            JourneyReviewSeed(
+                                text = compose.text,
+                                startDate = compose.startDate,
+                                endDate = compose.endDate,
+                                mediaIds = compose.photos.mapNotNull { it.mediaId },
+                                center = compose.center?.let { center ->
+                                    JsonObject().apply {
+                                        addProperty("name", center.name)
+                                        addProperty("city", center.city)
+                                        addProperty("lng", center.lng)
+                                        addProperty("lat", center.lat)
+                                        addProperty("source", center.source)
+                                    }
+                                },
+                                composeDraftId = draftId,
+                                composeRevision = revision,
+                                visibility = compose.visibility,
+                                mediaNotes = compose.payload().mediaNotes.orEmpty(),
+                            ),
+                        )
+                        composeViewModel.reset()
+                        nav.navigate(AppRoutes.JourneyReview) {
+                            popUpTo(AppRoutes.JourneyCompose) { inclusive = true }
+                        }
+                    }
+                },
+            ),
+        )
+
+        val journeyReviewUi = JourneyReviewUi(
+            state = reviewState,
+            events = JourneyReviewEvents(
+                onBack = {
+                    reviewViewModel.reset()
+                    nav.popBackStack()
+                },
+                onTitle = reviewViewModel::setTitle,
+                onSummary = reviewViewModel::setSummary,
+                onPublicText = reviewViewModel::setPublicText,
+                onVisibility = reviewViewModel::setVisibility,
+                onStartDate = reviewViewModel::setStartDate,
+                onEndDate = reviewViewModel::setEndDate,
+                onRetrySync = reviewViewModel::retrySync,
+                onForkDraft = reviewViewModel::forkDraft,
+                onSave = reviewViewModel::save,
+                onSaved = {
+                    reviewViewModel.consumeDone()
+                    if (overlay.contains(MapOverlay.Place)) viewModel.retryDiaries()
+                    nav.popBackStack()
+                },
+                onDifferent = reviewViewModel::acknowledge,
+                onInsertStop = reviewViewModel::addStop,
+                onUnassignPhoto = reviewViewModel::unassignPhoto,
+                onPhoto = reviewViewModel::addPhoto,
+                onRemovePhoto = reviewViewModel::removeEntryPhoto,
+                onTogglePhoto = reviewViewModel::togglePhotoPublic,
+                onAssignPhoto = { mediaId, stopId ->
+                    reviewViewModel.assignPhotoToStop(mediaId, stopId)?.let { toast(it) }
+                },
+                onAssignExcerpt = reviewViewModel::assignExcerpt,
+                onRemoveStop = reviewViewModel::removeStop,
+                onMoveStop = reviewViewModel::moveStop,
+                onStopName = reviewViewModel::setStopName,
+                onStopText = reviewViewModel::setStopText,
+                onStopMood = reviewViewModel::setStopMood,
+                onStopCategory = reviewViewModel::setStopCategory,
+                onStopAt = reviewViewModel::setStopAt,
+                onStopMapLink = reviewViewModel::setStopMapLink,
+                onStopExpenseAdd = reviewViewModel::addExpense,
+                onStopExpenseAmount = reviewViewModel::setExpenseAmount,
+                onStopExpenseNote = reviewViewModel::setExpenseNote,
+                onStopExpenseRemove = reviewViewModel::removeExpense,
+                onStopPlace = reviewViewModel::setStopPlace,
+            ),
+        )
+
+        // 日记入口 未登录时先弹登录窗
+        val journeyEntryOps = JourneyEntryOps(
+            mapMode = journeyMap,
+            onOpen = {
+                if (authState.session == null) {
+                    overlay.show(MapOverlay.Login)
+                } else {
+                    overlay.show(MapOverlay.JourneyEntry)
+                }
+            },
+            onComposer = {
+                overlay.hide()
+                nav.navigate(AppRoutes.JourneyCompose) { launchSingleTop = true }
+            },
+            onCalendar = {
+                overlay.hide()
+                nav.navigate(AppRoutes.JourneyCalendar) { launchSingleTop = true }
+            },
+        )
+
         val selectMember: (Place) -> Unit = { member ->
             if (overlay.current == MapOverlay.ClusterMembers) {
                 viewModel.selectMember(member.id!!)?.let { place ->
@@ -1114,6 +1317,7 @@ fun MainView(modifier: Modifier = Modifier) {
                     chipVisible = chipVisible,
                     favorites = favoritesState,
                     favoritesOps = favoritesOps,
+                    journey = journeyEntryOps,
                     alongRoute = alongRouteState,
                     alongRouteOps = alongRouteOps,
                     onAlongRouteClick = toggleAlongRoute,
@@ -1132,6 +1336,7 @@ fun MainView(modifier: Modifier = Modifier) {
                             overlay.show(MapOverlay.UserPlaces)
                             userPlacesViewModel.open(authState.session?.user?.id.orEmpty())
                         },
+                        onFavorites = favoritesOps.onOpen,
                     ),
                 )
 
@@ -1166,6 +1371,7 @@ fun MainView(modifier: Modifier = Modifier) {
                     chipVisible = chipVisible,
                     favorites = favoritesState,
                     favoritesOps = favoritesOps,
+                    journey = journeyEntryOps,
                     alongRoute = alongRouteState,
                     alongRouteOps = alongRouteOps,
                     onAlongRouteClick = toggleAlongRoute,
@@ -1184,6 +1390,7 @@ fun MainView(modifier: Modifier = Modifier) {
                             overlay.show(MapOverlay.UserPlaces)
                             userPlacesViewModel.open(authState.session?.user?.id.orEmpty())
                         },
+                        onFavorites = favoritesOps.onOpen,
                     ),
                 )
             }
@@ -1220,6 +1427,45 @@ fun MainView(modifier: Modifier = Modifier) {
                         busy = profileState.busy,
                         error = profileState.error,
                     ),
+                    calendar = JourneyCalendarActions(
+                        userId = authState.session?.user?.id,
+                        onShare = { id -> nav.navigate("${AppRoutes.JourneyShare}/${Uri.encode(id)}") },
+                        onDrafts = { nav.navigate(AppRoutes.JourneyDrafts) },
+                        onJob = { job -> nav.navigate("${AppRoutes.JourneyGeneration}/$job") },
+                        onGenerated = { id ->
+                            reviewViewModel.restore(id)
+                            nav.navigate(AppRoutes.JourneyReview) {
+                                popUpTo("${AppRoutes.JourneyGeneration}/{jobId}") { inclusive = true }
+                            }
+                        },
+                        onBlank = { date ->
+                            reviewViewModel.startBlank(date)
+                            nav.navigate(AppRoutes.JourneyReview)
+                        },
+                        onMaterial = { id ->
+                            composeViewModel.restore(id)
+                            nav.navigate(AppRoutes.JourneyCompose)
+                        },
+                        onReview = { id ->
+                            reviewViewModel.restore(id)
+                            nav.navigate(AppRoutes.JourneyReview)
+                        },
+                        mapMode = journeyMap,
+                        onDetail = { id ->
+                            nav.navigate("${AppRoutes.JourneyDetail}/${Uri.encode(id)}")
+                        },
+                        onEdit = { id, makePublic ->
+                            reviewViewModel.editEntry(id, makePublic)
+                            nav.navigate(AppRoutes.JourneyReview)
+                        },
+                        onWrite = { day ->
+                            composeViewModel.reset()
+                            composeViewModel.setStartDate(day)
+                            nav.navigate(AppRoutes.JourneyCompose)
+                        },
+                    ),
+                    journeyCompose = journeyComposeUi,
+                    journeyReview = journeyReviewUi,
                 ),
                 ops = pageOps,
             )

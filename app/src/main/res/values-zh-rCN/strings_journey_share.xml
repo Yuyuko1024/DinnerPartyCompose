@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_scope">只分享你选中的片段</string>
+    <string name="share_none">还没有已确认到访的地点，请先修改日记并确认到访。</string>
+    <string name="share_notes">分享所选地点的文字</string>
+    <string name="share_expenses">包含所选地点的实际支出</string>
+    <string name="share_photo_notice">分享图可能包含所选地点尚未公开的照片。导出前请预览，或选用文字卡。</string>
+    <string name="share_post">贴文</string>
+    <string name="share_platform">文案用途</string>
+    <string name="share_style">文风</string>
+    <string name="share_min">最少字数</string>
+    <string name="share_max">最多字数</string>
+    <string name="share_limit">最少字数为 30–1000，最多可写 1500 字，且不能低于最少字数。</string>
+    <string name="share_generate">生成分享图文</string>
+    <string name="share_again">按当前设置重新生成</string>
+    <string name="share_busy">正在生成图文…</string>
+    <string name="share_replace">重新生成将替换手动修改的贴文，是否继续？</string>
+    <string name="share_replace_ok">重新生成</string>
+    <string name="share_blocked">分享范围已缩小，请重新生成后再导出。</string>
+    <string name="share_old">日记已更新，请重新生成后再导出。</string>
+    <string name="share_stale">设置已更改，当前图文仍为上次生成的版本。</string>
+    <string name="share_edit">贴文（可以直接修改）</string>
+    <string name="share_ai">AI 生成</string>
+    <string name="share_label">（本文由 AI 辅助生成）</string>
+    <string name="share_count">%1$d 字 · 目标 %2$d–%3$d 字。</string>
+    <string name="share_outside">字数超出目标范围，可直接修改。</string>
+    <string name="share_claims">这些内容在所选片段中缺少依据，请核实后再分享。</string>
+    <string name="share_remove_claims">删除相关句子</string>
+    <string name="share_images">图片</string>
+    <string name="share_template">图片模板</string>
+    <string name="share_palette">首图风格</string>
+    <string name="share_auto">自动（%1$s）</string>
+    <string name="share_fallback">所选地点没有照片，已使用文字卡。</string>
+    <string name="share_caption">简短介绍</string>
+    <string name="share_phrase">一句感受</string>
+    <string name="share_cover_photo">封面照片</string>
+    <string name="share_main">主图</string>
+    <string name="share_photo">照片 %1$d</string>
+    <string name="share_focus">裁切位置</string>
+    <string name="share_route">附上路线总览</string>
+    <string name="share_basemap">使用高德地图底图</string>
+    <string name="share_no_map">高德底图暂不可用，将使用顺序示意图。</string>
+    <string name="share_map_fallback">底图获取失败，已改用顺序示意图。</string>
+    <string name="share_diagram">到访顺序示意图</string>
+    <string name="share_render">正在排版图片…</string>
+    <string name="share_failed">未能生成图片，请重试。</string>
+    <string name="share_cut">标题或介绍过长，图片中仅显示部分内容。</string>
+    <string name="share_continued">%1$s（续）</string>
+    <string name="share_pages">共 %1$d 张图片</string>
+    <string name="share_cover">封面</string>
+    <string name="share_collage">照片拼图</string>
+    <string name="share_text_card">文字卡</string>
+    <string name="share_overview">路线总览</string>
+    <string name="share_meta">%1$s · %2$d 站</string>
+    <string name="share_up">上移</string>
+    <string name="share_down">下移</string>
+    <string name="share_remove">删除本页</string>
+    <string name="share_restore">恢复「%1$s」</string>
+    <string name="share_deliver">预览与导出</string>
+    <string name="share_preview">预览全部图文</string>
+    <string name="share_all">预览全部</string>
+    <string name="share_copy">复制文案</string>
+    <string name="share_copy_post">复制贴文</string>
+    <string name="share_copied">已复制贴文</string>
+    <string name="share_export">保存图片或打开系统分享</string>
+    <string name="share_save">保存全部图片（%1$d 张）</string>
+    <string name="share_system">系统分享</string>
+    <string name="share_publish">在目标平台选择图片、粘贴文案后发布</string>
+    <string name="share_save_text">保存文字</string>
+    <string name="share_saved">已保存 %1$d 张图片</string>
+    <string name="share_text_saved">已保存文字</string>
+    <string name="share_file">日记贴文.txt</string>
+    <string name="share_error">操作未完成，请检查后重试。</string>
+    <string name="share_photo_error">部分照片未能加载，请重试或选择其他照片。</string>
+    <string name="share_local_error">无法恢复本机分享稿，请重新生成。</string>
+    <string-array name="share_platforms">
+        <item>小红书</item>
+        <item>朋友圈</item>
+        <item>手账</item>
+        <item>日记</item>
+    </string-array>
+    <string-array name="share_styles">
+        <item>自然</item>
+        <item>活泼</item>
+        <item>简洁</item>
+        <item>文艺</item>
+    </string-array>
+    <string-array name="share_templates">
+        <item>自动</item>
+        <item>单店封面</item>
+        <item>多站图文</item>
+        <item>照片拼图</item>
+        <item>文字卡</item>
+    </string-array>
+    <string-array name="share_palettes">
+        <item>主站</item>
+        <item>奶油</item>
+        <item>薄荷</item>
+        <item>夜色</item>
+    </string-array>
+</resources>
