@@ -148,14 +148,7 @@ fun MainPhoneUI(
                 user = authState.session?.user,
                 avatarVersion = authState.session?.avatarVersion ?: 0L,
                 onMoreClick = { overlay.show(MapOverlay.Menu) },
-                onJourneyClick = {
-                    if (authState.session == null) {
-                        overlay.show(MapOverlay.Login)
-                    }
-                    else {
-                        overlay.show(MapOverlay.JourneyEntry)
-                    }
-                },
+                onJourneyClick = journey.onOpen,
                 onAddClick = onAddClick,
                 adding = addMode,
                 onAlongRouteClick = onAlongRouteClick,

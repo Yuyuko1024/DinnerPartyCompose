@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,7 +31,7 @@ fun MapFloatingActions(
     onLocateClick: () -> Unit = {},
     addMode: Boolean = false,
     onAddClick: () -> Unit = {},
-    onFavoritesClick: () -> Unit = {},
+    onJourneyClick: () -> Unit = {},
     onAlongRouteClick: () -> Unit = {},
 ) {
     val isTablet = LocalIsTablet.current
@@ -59,9 +60,9 @@ fun MapFloatingActions(
                 contentColor = if (addMode) Color.White else SaltTheme.colors.text
             )
             CircleIconButton(
-                painterRes = R.drawable.ic_heart_outline,
-                contentDescription = stringResource(R.string.action_favorites),
-                onClick = onFavoritesClick
+                imageVector = Icons.Outlined.EditNote,
+                contentDescription = stringResource(R.string.action_journey),
+                onClick = onJourneyClick
             )
         }
         CircleIconButton(

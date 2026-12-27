@@ -280,7 +280,7 @@ fun MainPadUI(
                 onLocateClick = onLocateClick,
                 addMode = addMode,
                 onAddClick = onAddClick,
-                onFavoritesClick = favoritesOps.onOpen,
+                onJourneyClick = journey.onOpen,
                 onAlongRouteClick = onAlongRouteClick,
             )
 
