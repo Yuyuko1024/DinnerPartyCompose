@@ -107,7 +107,6 @@ import cc.dinnerparty.compose.ui.viewmodel.FavoritesViewModel
 import cc.dinnerparty.compose.ui.viewmodel.MapViewModel
 import cc.dinnerparty.compose.ui.viewmodel.PlaceFormViewModel
 import cc.dinnerparty.compose.ui.viewmodel.FeedbackViewModel
-import cc.dinnerparty.compose.ui.viewmodel.FeedbackTypes
 import cc.dinnerparty.compose.ui.viewmodel.CommentViewModel
 import cc.dinnerparty.compose.ui.viewmodel.PlaceRatingViewModel
 import cc.dinnerparty.compose.ui.viewmodel.ProfileViewModel
@@ -901,7 +900,7 @@ fun MainView(modifier: Modifier = Modifier) {
                 placeId,
                 "https://www.dinnerparty.cc/p/$placeId",
             )
-            feedbackViewModel.open(FeedbackTypes.Report, prefill)
+            feedbackViewModel.open(authState.session?.user?.id, prefill)
             overlay.push(MapOverlay.Feedback)
         }
 
@@ -1039,6 +1038,12 @@ fun MainView(modifier: Modifier = Modifier) {
         // 意见反馈与地点举报
         val feedbackUi = FeedbackUi(
             state = feedbackState,
+            onOpen = {
+                requireLogin {
+                    feedbackViewModel.open(authState.session?.user?.id)
+                    overlay.show(MapOverlay.Feedback)
+                }
+            },
             events = FeedbackEvents(
                 onType = feedbackViewModel::setType,
                 onContent = feedbackViewModel::setContent,

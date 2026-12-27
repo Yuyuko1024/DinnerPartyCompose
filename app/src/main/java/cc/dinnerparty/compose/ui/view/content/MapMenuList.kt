@@ -25,7 +25,7 @@ internal fun MapMenuList(
     onClose: () -> Unit = {},
     onRandomClick: () -> Unit = {},
     onDiningClick: () -> Unit = {},
-    onExportPostClick: () -> Unit = {},
+    onFeedbackClick: () -> Unit,
     onAboutClick: () -> Unit = {}
 ) {
     val actions = padMenuActions(
@@ -37,9 +37,9 @@ internal fun MapMenuList(
             onClose()
             onDiningClick()
         },
-        onExportPostClick = {
+        onFeedbackClick = {
             onClose()
-            onExportPostClick()
+            onFeedbackClick()
         },
         onAboutClick = {
             onClose()

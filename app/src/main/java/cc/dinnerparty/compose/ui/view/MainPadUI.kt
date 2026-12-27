@@ -219,6 +219,7 @@ fun MainPadUI(
                     .align(Alignment.TopEnd)
                     .padding(top = FloatingActionTopPadding),
                 expanded = overlay.current == MapOverlay.Menu,
+                onFeedbackClick = feedback.onOpen,
                 onAboutClick = { overlay.show(MapOverlay.About) },
                 onDismissRequest = overlay::hide
             )

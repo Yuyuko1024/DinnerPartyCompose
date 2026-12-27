@@ -83,6 +83,7 @@ class FeedbackEvents(
 data class FeedbackUi(
     val state: FeedbackUiState = FeedbackUiState(),
     val events: FeedbackEvents = FeedbackEvents(),
+    val onOpen: () -> Unit = {},
 )
 
 /**

@@ -62,7 +62,7 @@ internal fun phoneMapActions(
 internal fun padMenuActions(
     onRandomClick: () -> Unit,
     onDiningClick: () -> Unit,
-    onExportPostClick: () -> Unit,
+    onFeedbackClick: () -> Unit,
     onAboutClick: () -> Unit
 ): List<MapAction> = listOf(
     MapAction(
@@ -74,8 +74,8 @@ internal fun padMenuActions(
         onClick = onDiningClick
     ),
     MapAction(
-        label = stringResource(R.string.menu_export_post),
-        onClick = onExportPostClick,
+        label = stringResource(R.string.feedback_title),
+        onClick = onFeedbackClick,
     ),
     MapAction(
         label = stringResource(R.string.menu_about),

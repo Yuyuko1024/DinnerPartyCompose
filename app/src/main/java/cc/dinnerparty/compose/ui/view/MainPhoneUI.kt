@@ -331,6 +331,7 @@ fun MainPhoneUI(
             MapMenuList(
                 modifier = Modifier.padding(vertical = 8.dp),
                 onClose = overlay::hide,
+                onFeedbackClick = feedback.onOpen,
                 onAboutClick = { overlay.show(MapOverlay.About) }
             )
         }

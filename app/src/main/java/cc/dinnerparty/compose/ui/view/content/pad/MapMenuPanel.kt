@@ -13,7 +13,7 @@ fun MapMenuPanel(
     expanded: Boolean = false,
     onRandomClick: () -> Unit = {},
     onDiningClick: () -> Unit = {},
-    onExportPostClick: () -> Unit = {},
+    onFeedbackClick: () -> Unit,
     onAboutClick: () -> Unit = {},
     onDismissRequest: () -> Unit = {}
 ) {
@@ -23,7 +23,7 @@ fun MapMenuPanel(
             onClose = onDismissRequest,
             onRandomClick = onRandomClick,
             onDiningClick = onDiningClick,
-            onExportPostClick = onExportPostClick,
+            onFeedbackClick = onFeedbackClick,
             onAboutClick = onAboutClick
         )
     }

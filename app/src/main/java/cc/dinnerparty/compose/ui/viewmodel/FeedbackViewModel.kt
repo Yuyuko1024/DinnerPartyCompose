@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import cc.dinnerparty.compose.R
 import cc.dinnerparty.compose.api.ApiException
 import cc.dinnerparty.compose.data.repo.FeedbackRepo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,30 @@ data class FeedbackUiState(
             images.size <= FeedbackImageLimit
 }
 
+internal class FeedbackDrafts {
+    private var owner: String? = null
+    private var reporting = false
+    private var other = FeedbackUiState()
+
+    fun open(userId: String?, prefill: String, current: FeedbackUiState): FeedbackUiState {
+        val report = prefill.isNotBlank()
+        val saved = when {
+            owner != userId -> {
+                owner = userId
+                other = FeedbackUiState()
+                FeedbackUiState()
+            }
+            reporting != report -> other.also { other = current }
+            else -> current
+        }
+        reporting = report
+        if (report && saved.prefill != prefill.trim()) {
+            return FeedbackUiState(type = FeedbackTypes.Report, content = prefill, prefill = prefill.trim())
+        }
+        return saved.copy(submitting = false, error = null, submitted = false)
+    }
+}
+
 /**
  * 意见反馈的数据与操作。
  * 草稿在关闭后保留（与 web 一致），只有提交成功才清空。
@@ -57,19 +82,12 @@ class FeedbackViewModel(application: Application) : AndroidViewModel(application
     val uiState: StateFlow<FeedbackUiState> = _uiState.asStateFlow()
 
     private var submitJob: Job? = null
+    private val drafts = FeedbackDrafts()
 
     /** 打开面板 同一份预填再打开时保留用户补的内容 */
-    fun open(type: String, prefill: String) {
-        _uiState.update { current ->
-            val trimmed = prefill.trim()
-            current.copy(
-                type = type,
-                content = if (trimmed.isNotEmpty() && current.content.startsWith(trimmed)) current.content else prefill,
-                prefill = trimmed,
-                error = null,
-                submitted = false,
-            )
-        }
+    fun open(userId: String?, prefill: String = "") {
+        submitJob?.cancel()
+        _uiState.value = drafts.open(userId, prefill, _uiState.value)
     }
 
     /** 切换反馈类型 */
@@ -112,6 +130,7 @@ class FeedbackViewModel(application: Application) : AndroidViewModel(application
                     _uiState.value = FeedbackUiState(submitted = true)
                 }
                 .onFailure { error ->
+                    if (error is CancellationException) throw error
                     _uiState.update { it.copy(submitting = false, error = failureText(error)) }
                 }
         }
